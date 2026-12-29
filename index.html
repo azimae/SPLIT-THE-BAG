@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>شير القروش | SplitTheBag</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Changa & Readex Pro (Sudanese AR) + Syne, Bricolage Grotesque & JetBrains Mono (EN) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Changa:wght@700;800&family=JetBrains+Mono:wght@500;700;800&family=Readex+Pro:wght@500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        arDisplay: ['Changa', 'sans-serif'],
+                        arBody: ['Readex Pro', 'sans-serif'],
+                        enDisplay: ['Syne', 'sans-serif'],
+                        enBody: ['Bricolage Grotesque', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    boxShadow: {
+                        'brutal': '4px 4px 0px 0px #000000',
+                        'brutal-lg': '6px 6px 0px 0px #000000',
+                        'brutal-sm': '2px 2px 0px 0px #000000',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #FFFBF0;
+            background-image: radial-gradient(#000000 1.1px, transparent 1.1px);
+            background-size: 24px 24px;
+            color: #000000;
+            overflow-x: hidden;
+        }
+        html[dir="rtl"] body { font-family: 'Readex Pro', sans-serif; }
+        html[dir="rtl"] .display-font { font-family: 'Changa', sans-serif; }
+        html[dir="ltr"] body { font-family: 'Bricolage Grotesque', sans-serif; }
+        html[dir="ltr"] .display-font { font-family: 'Syne', sans-serif; }
+
+        .btn-brutal {
+            border: 3px solid #000000;
+            box-shadow: 4px 4px 0px 0px #000000;
+            transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+        }
+        .btn-brutal:hover {
+            transform: translate(-1px, -1px);
+            box-shadow: 5px 5px 0px 0px #000000;
+        }
+        .btn-brutal:active {
+            transform: translate(3px, 3px);
+            box-shadow: 1px 1px 0px 0px #000000;
+        }
+
+        .card-brutal {
+            border: 3px solid #000000;
+            box-shadow: 4px 4px 0px 0px #000000;
+        }
+
+        .bg-striped-shared {
+            background-image: repeating-linear-gradient(
+                -45deg,
+                #FFFFFF,
+                #FFFFFF 12px,
+                #F5F3FF 12px,
+                #F5F3FF 24px
+            );
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(-2deg); }
+            50% { transform: translateY(-6px) rotate(2deg); }
+        }
+        .animate-float { animation: floatSlow 3.5s ease-in-out infinite; }
+    </style>
+</head>
+<body class="min-h-screen pb-16">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] hidden pointer-events-none">
+        <div class="bg-[#CCFF00] border-[3px] border-black shadow-brutal px-5 py-3 rounded-2xl display-font font-extrabold text-sm sm:text-base flex items-center gap-2 whitespace-nowrap">
+            <span id="toast-icon">🔥</span>
+            <span id="toast-msg">كلام سمح!</span>
+        </div>
+    </div>
+
+    <!-- Quick Share Modal -->
+    <div id="share-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target === this) closeShareModal()">
+        <div class="bg-[#FFFBF0] border-[4px] border-black shadow-brutal-lg rounded-3xl max-w-md w-full p-5 sm:p-6 relative">
+            <button onclick="closeShareModal()" class="absolute top-4 end-4 w-9 h-9 rounded-xl border-[3px] border-black bg-white hover:bg-red-100 font-extrabold text-sm flex items-center justify-center">✕</button>
+            <div class="mb-4 pe-8">
+                <span class="inline-block bg-[#CCFF00] border-2 border-black px-2.5 py-0.5 rounded-full text-[11px] font-extrabold mb-1.5" data-i18n="shareModalBadge">شير يا زول</span>
+                <h3 class="display-font font-extrabold text-2xl" data-i18n="shareModalTitle">رسّل الحِساب للشلة</h3>
+                <p class="text-xs font-semibold text-gray-600 mt-0.5" data-i18n="shareModalSub">اختار التطبيق أو انسخو للسناب طوالي.</p>
+            </div>
+
+            <!-- Live Message Preview -->
+            <div class="bg-white border-[2px] border-black rounded-2xl p-3 mb-4 max-h-40 overflow-y-auto">
+                <pre id="share-preview-text" class="text-xs font-mono whitespace-pre-wrap leading-relaxed text-black/90"></pre>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 mb-3">
+                <a id="share-whatsapp" href="#" target="_blank" rel="noopener" onclick="celebrate()" class="btn-brutal bg-[#25D366] text-black py-3 px-3 rounded-2xl display-font font-extrabold text-sm flex items-center justify-center gap-2">
+                    <span>💬</span> <span data-i18n="shareWA">واتساب</span>
+                </a>
+                <a id="share-sms" href="#" onclick="celebrate()" class="btn-brutal bg-[#00F0FF] text-black py-3 px-3 rounded-2xl display-font font-extrabold text-sm flex items-center justify-center gap-2">
+                    <span>📩</span> <span data-i18n="shareSMS">الرسائل (SMS)</span>
+                </a>
+                <a id="share-telegram" href="#" target="_blank" rel="noopener" onclick="celebrate()" class="btn-brutal bg-[#26A5E4] text-white py-3 px-3 rounded-2xl display-font font-extrabold text-sm flex items-center justify-center gap-2">
+                    <span>✈️</span> <span data-i18n="shareTG">تليجرام</span>
+                </a>
+                <button onclick="copyBreakdown(); closeShareModal();" class="btn-brutal bg-[#FDE047] text-black py-3 px-3 rounded-2xl display-font font-extrabold text-sm flex items-center justify-center gap-2">
+                    <span>👻</span> <span data-i18n="shareSnap">نسخ للسناب</span>
+                </button>
+            </div>
+
+            <button onclick="tryNativeShare(true)" class="w-full btn-brutal bg-[#F472B6] text-black py-3 rounded-2xl display-font font-extrabold text-sm flex items-center justify-center gap-2">
+                <span>📲</span> <span data-i18n="shareNative">شير بأي تطبيق تاني</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="max-w-6xl mx-auto px-4 pt-5 pb-4">
+        <div class="bg-[#FDE047] card-brutal shadow-brutal-lg rounded-3xl p-5 sm:p-6 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div class="absolute top-0 end-0 bg-[#F472B6] border-b-[3px] border-s-[3px] border-black px-3 py-1 rounded-es-2xl text-[11px] font-extrabold text-black" data-i18n="cornerTag">
+                الدفع بالتمام يا فردة
+            </div>
+
+            <div class="pt-3 md:pt-0">
+                <div class="inline-flex items-center gap-2 bg-white border-2 border-black px-3 py-1 rounded-full text-xs font-extrabold mb-2 shadow-brutal-sm">
+                    <span>⚡</span> <span data-i18n="badgeTop">شغل نضيف • حقك محفوظ</span>
+                </div>
+                <h1 class="display-font font-extrabold text-4xl sm:text-5xl tracking-tight leading-none" id="app-title">
+                    شير <span class="text-[#DB2777]">القروش</span>
+                </h1>
+                <p class="font-semibold text-sm sm:text-base mt-2 text-black/85" data-i18n="tagline">
+                    قسمة الحِساب بالساهل — منو أكل شنو؟ صور الفاتورة وريح بالك يا زول.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap gap-2.5 w-full md:w-auto">
+                <button onclick="toggleLanguage()" class="btn-brutal bg-black text-[#CCFF00] px-4 py-2.5 rounded-2xl display-font font-extrabold text-sm flex items-center gap-2">
+                    <span>🌍</span> <span id="lang-toggle-label">English</span>
+                </button>
+                <button onclick="loadSampleOrder(false)" class="btn-brutal bg-[#00F0FF] px-4 py-2.5 rounded-2xl font-extrabold text-sm flex items-center gap-2">
+                    <span>🍟</span> <span data-i18n="btnSample">تجربة جاهزة</span>
+                </button>
+                <button onclick="clearAll()" class="btn-brutal bg-white hover:bg-red-100 px-4 py-2.5 rounded-2xl font-extrabold text-sm flex items-center gap-1.5">
+                    <span>🗑️</span> <span data-i18n="btnReset">مسح الكل</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Grid -->
+    <main class="max-w-6xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-12 gap-6 mt-2">
+        <!-- LEFT COLUMN -->
+        <div class="lg:col-span-7 space-y-6">
+
+            <!-- 1. SQUAD MANAGER -->
+            <section class="bg-white card-brutal rounded-3xl p-5">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="display-font font-extrabold text-2xl flex items-center gap-2">
+                            <span>👯</span> <span data-i18n="squadTitle">الشلة المعانا</span>
+                        </h2>
+                        <p class="text-xs font-semibold text-gray-600" data-i18n="squadSub">دوس على الاسم عشان تعدلو أو اختار ليك لون يمثل الزول.</p>
+                    </div>
+                    <div class="bg-[#CCFF00] border-2 border-black rounded-full px-3 py-1 font-mono font-bold text-xs shadow-brutal-sm">
+                        <span id="squad-count">3</span> <span data-i18n="homiesLabel">أفراد</span>
+                    </div>
+                </div>
+
+                <div id="squad-list" class="flex flex-wrap gap-2.5 mb-4"></div>
+
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <input id="new-person-name" type="text" placeholder="اسم الزول أو الزولة (مثلاً: سارة، عمر)" data-i18n-placeholder="personPlaceholder"
+                        class="flex-1 border-[3px] border-black rounded-2xl px-4 py-2.5 font-bold text-sm bg-[#FFFBF0] focus:outline-none focus:ring-2 focus:ring-[#F472B6]">
+                    <div class="flex gap-2">
+                        <select id="new-person-color" class="border-[3px] border-black rounded-2xl px-3 py-2.5 font-bold text-sm bg-white focus:outline-none"></select>
+                        <button onclick="addPerson()" class="btn-brutal bg-[#CCFF00] px-5 py-2.5 rounded-2xl display-font font-extrabold text-sm whitespace-nowrap" data-i18n="btnAddPerson">
+                            + أضف زول
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. ADD ITEMS (AI Receipt Scan & Manual Entry) -->
+            <section class="bg-white card-brutal rounded-3xl p-5">
+                <div class="flex gap-2 mb-5 bg-gray-100 p-1.5 rounded-2xl border-2 border-black">
+                    <button id="tab-scan" onclick="switchAddTab('scan')" class="flex-1 py-2.5 px-3 rounded-xl display-font font-extrabold text-sm border-2 border-black bg-[#F472B6] text-black shadow-brutal-sm" data-i18n="tabScan">
+                        📸 صور الفاتورة (AI)
+                    </button>
+                    <button id="tab-manual" onclick="switchAddTab('manual')" class="flex-1 py-2.5 px-3 rounded-xl display-font font-extrabold text-sm border-2 border-transparent hover:bg-white/70" data-i18n="tabManual">
+                        ✍️ إضافة يدوية
+                    </button>
+                </div>
+
+                <!-- AI Receipt Scan -->
+                <div id="panel-scan" class="space-y-4">
+                    <label for="receipt-upload" class="block cursor-pointer group">
+                        <div class="border-[3px] border-dashed border-black bg-[#FDF2F8] group-hover:bg-[#FCE7F3] transition-colors rounded-3xl p-6 text-center">
+                            <div class="text-5xl mb-2 animate-float">🧾</div>
+                            <h3 class="display-font font-extrabold text-lg" data-i18n="uploadTitle">صور أو ارفع الفاتورة يا فردة</h3>
+                            <p class="text-xs font-semibold text-gray-600 mt-1" data-i18n="uploadSub">الذكاء الاصطناعي بطلّع الطلبات، الأسعار، الخدمة والخصم في ثواني.</p>
+                            <div class="inline-block mt-4 btn-brutal bg-[#FDE047] px-5 py-2 rounded-xl font-extrabold text-xs" data-i18n="uploadBtn">
+                                اختار صورة الفاتورة
+                            </div>
+                            <input id="receipt-upload" type="file" accept="image/*" class="hidden" onchange="handleReceiptUpload(event)">
+                        </div>
+                    </label>
+
+                    <div id="scan-loading" class="hidden bg-[#00F0FF] border-[3px] border-black rounded-2xl p-4 shadow-brutal-sm flex items-center gap-3">
+                        <div class="w-8 h-8 border-4 border-black border-t-transparent rounded-full animate-spin shrink-0"></div>
+                        <div>
+                            <p class="display-font font-extrabold text-sm" data-i18n="scanningTitle">جاري قراية الفاتورة...</p>
+                            <p class="text-xs font-semibold" data-i18n="scanningSub">براحة علينا، بنفرز ليك الأسعار والخدمة.</p>
+                        </div>
+                    </div>
+
+                    <div id="receipt-preview-box" class="hidden flex items-center justify-between bg-gray-50 border-2 border-black rounded-2xl p-2.5">
+                        <div class="flex items-center gap-3">
+                            <img id="receipt-preview-img" src="" alt="Receipt" class="w-12 h-12 object-cover rounded-lg border-2 border-black">
+                            <div>
+                                <p class="font-bold text-xs" data-i18n="receiptLocked">الفاتورة وصلت 🔒</p>
+                                <p class="text-[11px] text-gray-600" id="receipt-status-text"></p>
+                            </div>
+                        </div>
+                        <button onclick="clearReceiptPreview()" class="text-xs font-bold underline px-2" data-i18n="btnRemove">حذف</button>
+                    </div>
+                </div>
+
+                <!-- Manual Entry -->
+                <div id="panel-manual" class="hidden space-y-3">
+                    <div class="grid grid-cols-12 gap-2.5">
+                        <div class="col-span-12 sm:col-span-6">
+                            <label class="block text-[11px] font-extrabold mb-1" data-i18n="lblItemName">اسم الطلب</label>
+                            <input id="item-name" type="text" placeholder="مثلاً: بطاطس محمرة" data-i18n-placeholder="itemPlaceholder" class="w-full border-[3px] border-black rounded-xl px-3 py-2 font-bold text-sm bg-[#FFFBF0] focus:outline-none focus:ring-2 focus:ring-[#F472B6]">
+                        </div>
+                        <div class="col-span-6 sm:col-span-3">
+                            <label class="block text-[11px] font-extrabold mb-1" data-i18n="lblPrice">السعر</label>
+                            <input id="item-price" type="number" step="0.01" placeholder="0.00" class="w-full border-[3px] border-black rounded-xl px-3 py-2 font-mono font-bold text-sm bg-[#FFFBF0] focus:outline-none focus:ring-2 focus:ring-[#F472B6]">
+                        </div>
+                        <div class="col-span-6 sm:col-span-3">
+                            <label class="block text-[11px] font-extrabold mb-1" data-i18n="lblQty">الكمية</label>
+                            <input id="item-qty" type="number" min="1" value="1" class="w-full border-[3px] border-black rounded-xl px-3 py-2 font-mono font-bold text-sm bg-[#FFFBF0] focus:outline-none focus:ring-2 focus:ring-[#F472B6]">
+                        </div>
+                    </div>
+                    <button onclick="addManualItem()" class="w-full btn-brutal bg-[#CCFF00] py-3 rounded-2xl display-font font-extrabold text-sm" data-i18n="btnAddItem">
+                        + نزل الطلب في الفاتورة
+                    </button>
+                </div>
+            </section>
+
+            <!-- 3. ITEMS LIST -->
+            <section class="bg-white card-brutal rounded-3xl p-5">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="display-font font-extrabold text-2xl flex items-center gap-2">
+                            <span>🍔</span> <span data-i18n="itemsTitle">حِساب الونسة / الطلبات</span>
+                        </h2>
+                        <p class="text-xs font-semibold text-gray-600" data-i18n="itemsSub">دوس على الألوان عشان تحدد الطلب فردي ولا قطية (مشترك).</p>
+                    </div>
+                    <div class="bg-[#FDE047] border-2 border-black rounded-xl px-3 py-1 font-mono font-extrabold text-xs">
+                        <span data-i18n="lblSubShort">المجموع</span>: <span id="subtotal-display">0.00</span>
+                    </div>
+                </div>
+                <div id="items-list" class="space-y-3"></div>
+            </section>
+
+            <!-- 4. EXTRAS -->
+            <section class="bg-[#F3E8FF] card-brutal rounded-3xl p-5">
+                <h2 class="display-font font-extrabold text-2xl mb-1 flex items-center gap-2">
+                    <span>✨</span> <span data-i18n="extrasTitle">الزيادة والخصم</span>
+                </h2>
+                <p class="text-xs font-semibold text-gray-700 mb-4" data-i18n="extrasSub">الضريبة/الخدمة، رسوم التوصيل، أو لو في خصم سمح.</p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                    <div class="bg-white border-2 border-black rounded-2xl p-3 shadow-brutal-sm">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="text-[11px] font-extrabold" data-i18n="lblService">الضريبة/الخدمة</label>
+                            <button onclick="toggleServiceMode()" id="service-mode-btn" class="bg-[#F472B6] text-black border border-black rounded-md px-1.5 py-0.5 text-[10px] font-mono font-extrabold">%</button>
+                        </div>
+                        <input id="service-input" type="number" step="0.01" value="0" oninput="renderAll()" class="w-full font-mono font-extrabold text-lg border-b-2 border-black focus:outline-none bg-transparent">
+                    </div>
+
+                    <div class="bg-white border-2 border-black rounded-2xl p-3 shadow-brutal-sm">
+                        <label class="block text-[11px] font-extrabold mb-1.5" data-i18n="lblDelivery">التوصيل / الإكرامية</label>
+                        <input id="delivery-input" type="number" step="0.01" value="0" oninput="renderAll()" class="w-full font-mono font-extrabold text-lg border-b-2 border-black focus:outline-none bg-transparent">
+                    </div>
+
+                    <div class="bg-white border-2 border-black rounded-2xl p-3 shadow-brutal-sm">
+                        <label class="block text-[11px] font-extrabold mb-1.5 text-emerald-700" data-i18n="lblDiscount">الخصم (-)</label>
+                        <input id="discount-input" type="number" step="0.01" value="0" oninput="renderAll()" class="w-full font-mono font-extrabold text-lg border-b-2 border-black text-emerald-700 focus:outline-none bg-transparent">
+                    </div>
+                </div>
+
+                <div class="bg-white border-2 border-black rounded-2xl p-2 flex flex-col sm:flex-row gap-2">
+                    <button id="split-prop-btn" onclick="setSplitMode('proportional')" class="flex-1 py-2 px-3 rounded-xl font-bold text-xs border-2 border-black bg-[#CCFF00]" data-i18n="splitProp">
+                        ⚖️ بالنسبة (في الصميم / 14% لكل زول)
+                    </button>
+                    <button id="split-equal-btn" onclick="setSplitMode('equal')" class="flex-1 py-2 px-3 rounded-xl font-bold text-xs border-2 border-transparent hover:bg-gray-100" data-i18n="splitEqual">
+                        🤝 بالتساوي (قطية واحدة)
+                    </button>
+                </div>
+            </section>
+        </div>
+
+        <!-- RIGHT COLUMN: LIVE BREAKDOWN -->
+        <div class="lg:col-span-5">
+            <div class="lg:sticky lg:top-6 space-y-5">
+                <div class="bg-black text-white card-brutal shadow-brutal-lg rounded-3xl p-5">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="font-mono text-xs text-[#CCFF00] font-bold uppercase tracking-widest" data-i18n="grandTotalLabel">الجُملة الكُلية</p>
+                            <p class="display-font font-extrabold text-4xl sm:text-5xl font-mono mt-1" id="grand-total-display">0.00</p>
+                        </div>
+                        <span class="bg-[#F472B6] text-black border-2 border-white px-3 py-1 rounded-full font-extrabold text-xs" data-i18n="statusBadge">حقك محفوظ</span>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-white/20 flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono text-gray-300">
+                        <span><span data-i18n="lblSubShort">المجموع</span>: <b class="text-white" id="summary-sub">0.00</b></span>
+                        <span><span data-i18n="lblSvcShort">الخدمة</span>: <b class="text-[#FDE047]" id="summary-svc">0.00</b></span>
+                        <span><span data-i18n="lblDelShort">توصيل</span>: <b class="text-[#00F0FF]" id="summary-del">0.00</b></span>
+                        <span><span data-i18n="lblDiscShort">خصم</span>: <b class="text-[#CCFF00]" id="summary-disc">-0.00</b></span>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between px-1">
+                        <h2 class="display-font font-extrabold text-xl" data-i18n="breakdownTitle">كُل زول عليهو كم...</h2>
+                        <span class="text-[11px] font-mono font-bold bg-white border-2 border-black px-2 py-0.5 rounded-lg" data-i18n="liveTag">مباشر</span>
+                    </div>
+                    <div id="breakdown-list" class="space-y-3"></div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button onclick="openShareModal()" class="w-full btn-brutal bg-[#F472B6] text-black py-4 px-4 rounded-2xl display-font font-extrabold text-base flex items-center justify-center gap-2">
+                        <span>📲</span> <span data-i18n="btnShareAny">شير يا زول (أي تطبيق)</span>
+                    </button>
+                    <button onclick="copyBreakdown()" class="w-full btn-brutal bg-[#CCFF00] text-black py-4 px-4 rounded-2xl display-font font-extrabold text-base flex items-center justify-center gap-2">
+                        <span>📋</span> <span data-i18n="btnCopy">نسخ للواتس / السناب</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const I18N = {
+            ar: {
+                cornerTag: "الدفع بالتمام يا فردة",
+                badgeTop: "شغل نضيف • حقك محفوظ",
+                titleHtml: 'شير <span class="text-[#DB2777]">القروش</span>',
+                tagline: "قسمة الحِساب بالساهل — منو أكل شنو؟ صور الفاتورة وريح بالك يا زول.",
+                langToggle: "English",
+                btnSample: "تجربة جاهزة",
+                btnReset: "مسح الكل",
+                squadTitle: "الشلة المعانا",
+                squadSub: "دوس على الاسم عشان تعدلو أو اختار ليك لون يمثل الزول.",
+                homiesLabel: "أفراد",
+                personPlaceholder: "اسم الزول أو الزولة (مثلاً: سارة، عمر)",
+                btnAddPerson: "+ أضف زول",
+                tabScan: "📸 صور الفاتورة (AI)",
+                tabManual: "✍️ إضافة يدوية",
+                uploadTitle: "صور أو ارفع الفاتورة يا فردة",
+                uploadSub: "الذكاء الاصطناعي بطلّع الطلبات، الأسعار، الخدمة والخصم في ثواني.",
+                uploadBtn: "اختار صورة الفاتورة",
+                scanningTitle: "جاري قراية الفاتورة...",
+                scanningSub: "براحة علينا، بنفرز ليك الأسعار والخدمة.",
+                receiptLocked: "الفاتورة وصلت 🔒",
+                btnRemove: "حذف",
+                lblItemName: "اسم الطلب",
+                itemPlaceholder: "مثلاً: بطاطس محمرة",
+                lblPrice: "السعر",
+                lblQty: "الكمية",
+                btnAddItem: "+ نزل الطلب في الفاتورة",
+                itemsTitle: "حِساب الونسة / الطلبات",
+                itemsSub: "دوس على الألوان عشان تحدد الطلب فردي ولا قطية (مشترك).",
+                lblSubShort: "المجموع",
+                lblSvcShort: "الخدمة",
+                lblDelShort: "توصيل",
+                lblDiscShort: "خصم",
+                extrasTitle: "الزيادة والخصم",
+                extrasSub: "الضريبة/الخدمة، رسوم التوصيل، أو لو في خصم سمح.",
+                lblService: "الضريبة/الخدمة",
+                lblDelivery: "التوصيل / الإكرامية",
+                lblDiscount: "الخصم (-)",
+                splitProp: "⚖️ بالنسبة (في الصميم / 14% لكل زول)",
+                splitEqual: "🤝 بالتساوي (قطية واحدة)",
+                grandTotalLabel: "الجُملة الكُلية",
+                statusBadge: "حقك محفوظ",
+                breakdownTitle: "كُل زول عليهو كم...",
+                liveTag: "مباشر",
+                btnShareAny: "شير يا زول (أي تطبيق)",
+                btnCopy: "نسخ للواتس / السناب",
+                shareModalBadge: "شير يا زول",
+                shareModalTitle: "رسّل الحِساب للشلة",
+                shareModalSub: "اختار التطبيق أو انسخو للسناب طوالي.",
+                shareWA: "واتساب",
+                shareSMS: "الرسائل (SMS)",
+                shareTG: "تليجرام",
+                shareSnap: "نسخ للسناب",
+                shareNative: "شير بأي تطبيق تاني",
+                tagPersonal: "فردي",
+                tagShared: "قطية / مشترك",
+                btnSplitAll: "قطية بين الكل",
+                emptyItems: "يلا ابدأ! ارفع صورة الفاتورة أو ضيف الأصناف بيدك يا فردة.",
+                noOrdersYet: "الزول ده ما طلب حاجة لسه",
+                ea: "للواحد",
+                totalWord: "المجموع",
+                flatLabel: "ثابت",
+                toastCopied: "كلام سمح! اتنسخت للواتس والسناب.",
+                toastCopyFail: "ما قدرت أنسخ، جرب تاني يا فردة!",
+                toastSample: "أبشر! نزلنا فاتورة نور الشهباء.",
+                toastReset: "مسحنا الكل، جاهزين لطلبية جديدة.",
+                toastNeedOne: "لازم يكون في زول واحد على الأقل يا فردة!",
+                toastInvalidItem: "أكتب اسم الطلب وسعرو مظبوط يا زول!",
+                toastExtracted: (n) => `شغل نضيف! طلعنا ${n} طلبات من الفاتورة.`,
+                toastScanFail: "الصورة ما واضحة شديد أو مافي اتصال، أضف يدوي يا زول.",
+                receiptHeader: "🧾 *شير القروش — حِساب الونسة* 🧾",
+                receiptTotal: "💰 *الجُملة الكُلية:*",
+                receiptModeLabel: "طريقة القسمة:",
+                receiptModeProp: "بالنسبة (في الصميم / عادل)",
+                receiptModeEqual: "بالتساوي (قطية واحدة)",
+                defaultNames: { yellow: "أصفر", pink: "وردي", purple: "موف", cyan: "سماوي", lime: "ليموني", orange: "برتقالي" },
+                sampleItems: [
+                    "وجبة تشيكن برجر",
+                    "4 أصابع موزاريلا",
+                    "كفتة فراخ وجبة سوري",
+                    "فراخ مشوية ربع صدر"
+                ]
+            },
+            en: {
+                cornerTag: "No Cap Splitter",
+                badgeTop: "FAIR AF • RUN IT BACK",
+                titleHtml: 'SplitThe<span class="text-[#DB2777]">Bag</span>',
+                tagline: "Who ate what? Drop the receipt & settle the tab in seconds, bestie.",
+                langToggle: "عربي سوداني",
+                btnSample: "Run Sample",
+                btnReset: "Reset",
+                squadTitle: "Squad Up",
+                squadSub: "Tap a name to rename or pick a vibe color.",
+                homiesLabel: "HOMIES",
+                personPlaceholder: "Friend's name (e.g. Sarah, Omar)",
+                btnAddPerson: "+ Add",
+                tabScan: "📸 Scan Receipt (AI)",
+                tabManual: "✍️ Manual Entry",
+                uploadTitle: "Snap or upload your receipt",
+                uploadSub: "AI extracts items, prices, service charge & discounts in seconds.",
+                uploadBtn: "Choose Receipt Photo",
+                scanningTitle: "Scanning the damage...",
+                scanningSub: "Hold tight bestie, reading the bill.",
+                receiptLocked: "Receipt locked in 🔒",
+                btnRemove: "Remove",
+                lblItemName: "Item Name",
+                itemPlaceholder: "e.g. Loaded Fries",
+                lblPrice: "Price",
+                lblQty: "Qty",
+                btnAddItem: "+ Toss It In",
+                itemsTitle: "The Damage",
+                itemsSub: "Tap color badges to mark Personal or Shared.",
+                lblSubShort: "Sub",
+                lblSvcShort: "Svc/Tax",
+                lblDelShort: "Deliv",
+                lblDiscShort: "Disc",
+                extrasTitle: "Vibe Check: Extras",
+                extrasSub: "Tax, service charge, delivery fee, or discounts.",
+                lblService: "Service / Tax",
+                lblDelivery: "Delivery / Tip",
+                lblDiscount: "Discount (-)",
+                splitProp: "⚖️ Proportional (Fair AF)",
+                splitEqual: "🤝 Equal Split",
+                grandTotalLabel: "Grand Total",
+                statusBadge: "No Cap",
+                breakdownTitle: "No Cap, You Owe...",
+                liveTag: "LIVE",
+                btnShareAny: "Share Breakdown",
+                btnCopy: "Copy for Snap / GC",
+                shareModalBadge: "SEND IT",
+                shareModalTitle: "Drop the Tab in the GC",
+                shareModalSub: "Pick your app or copy straight for Snapchat.",
+                shareWA: "WhatsApp",
+                shareSMS: "Messages (SMS)",
+                shareTG: "Telegram",
+                shareSnap: "Copy for Snap",
+                shareNative: "Open Share Sheet",
+                tagPersonal: "Personal",
+                tagShared: "Shared",
+                btnSplitAll: "Split All",
+                emptyItems: "Fresh start! Upload a receipt or add items below.",
+                noOrdersYet: "Nothing ordered yet",
+                ea: "ea",
+                totalWord: "Total",
+                flatLabel: "FLAT",
+                toastCopied: "Copied! Flex it in the GC.",
+                toastCopyFail: "Copy failed, try again!",
+                toastSample: "Loaded Noor Al Shahba sample receipt!",
+                toastReset: "Fresh slate. Who's ordering?",
+                toastNeedOne: "Need at least 1 homie!",
+                toastInvalidItem: "Enter a valid item & price bestie!",
+                toastExtracted: (n) => `Bag scanned! Found ${n} items.`,
+                toastScanFail: "Couldn't read receipt (offline or unclear). Add manually!",
+                receiptHeader: "🧾 *SplitTheBag Breakdown* 🧾",
+                receiptTotal: "💰 *Grand Total:*",
+                receiptModeLabel: "Split mode:",
+                receiptModeProp: "Proportional (Fair AF)",
+                receiptModeEqual: "Equal Split",
+                defaultNames: { yellow: "Yellow", pink: "Pink", purple: "Purple", cyan: "Cyan", lime: "Lime", orange: "Orange" },
+                sampleItems: [
+                    "Chicken Burger Meal",
+                    "4 Mozzarella Sticks",
+                    "Chicken Kofta Syrian Meal",
+                    "Grilled Chicken Quarter Breast"
+                ]
+            }
+        };
+
+        const COLOR_PALETTE = [
+            { id: 'yellow', hex: '#FDE047', text: '#000000', emoji: '⚡' },
+            { id: 'pink',   hex: '#F472B6', text: '#000000', emoji: '🌸' },
+            { id: 'purple', hex: '#C084FC', text: '#000000', emoji: '👾' },
+            { id: 'cyan',   hex: '#00F0FF', text: '#000000', emoji: '🧊' },
+            { id: 'lime',   hex: '#CCFF00', text: '#000000', emoji: '🦖' },
+            { id: 'orange', hex: '#FB923C', text: '#000000', emoji: '🔥' },
+        ];
+
+        let state = {
+            lang: 'ar',
+            people: [],
+            items: [],
+            serviceMode: 'percent',
+            splitMode: 'proportional',
+        };
+
+        function t() { return I18N[state.lang]; }
+        function getColorObj(id) { return COLOR_PALETTE.find(c => c.id === id) || COLOR_PALETTE[0]; }
+
+        function showToast(msg, icon = '🔥') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            document.getElementById('toast-icon').textContent = icon;
+            toast.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+
+        function celebrate() {
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 75, spread: 65, origin: { y: 0.7 } });
+            }
+        }
+
+        function toggleLanguage() {
+            const prev = state.lang;
+            state.lang = prev === 'ar' ? 'en' : 'ar';
+
+            const prevDef = I18N[prev].defaultNames;
+            const nextDef = I18N[state.lang].defaultNames;
+            state.people.forEach(p => {
+                if (p.name === prevDef[p.colorId]) p.name = nextDef[p.colorId];
+            });
+
+            const prevSamples = I18N[prev].sampleItems;
+            const nextSamples = I18N[state.lang].sampleItems;
+            state.items.forEach(it => {
+                const idx = prevSamples.indexOf(it.name);
+                if (idx !== -1) it.name = nextSamples[idx];
+            });
+
+            applyLanguage();
+            populateColorSelect();
+            renderAll();
+        }
+
+        function applyLanguage() {
+            const dict = t();
+            document.documentElement.lang = state.lang;
+            document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+            document.getElementById('app-title').innerHTML = dict.titleHtml;
+            document.getElementById('lang-toggle-label').textContent = dict.langToggle;
+
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const k = el.getAttribute('data-i18n');
+                if (typeof dict[k] === 'string') el.textContent = dict[k];
+            });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const k = el.getAttribute('data-i18n-placeholder');
+                if (dict[k]) el.placeholder = dict[k];
+            });
+            document.getElementById('service-mode-btn').textContent = state.serviceMode === 'percent' ? '%' : dict.flatLabel;
+        }
+
+        function populateColorSelect() {
+            const dict = t();
+            document.getElementById('new-person-color').innerHTML = COLOR_PALETTE
+                .map(c => `<option value="${c.id}">${c.emoji} ${dict.defaultNames[c.id]}</option>`)
+                .join('');
+        }
+
+        function switchAddTab(tab) {
+            const isScan = tab === 'scan';
+            document.getElementById('panel-scan').classList.toggle('hidden', !isScan);
+            document.getElementById('panel-manual').classList.toggle('hidden', isScan);
+            document.getElementById('tab-scan').className = isScan
+                ? 'flex-1 py-2.5 px-3 rounded-xl display-font font-extrabold text-sm border-2 border-black bg-[#F472B6] text-black shadow-brutal-sm'
+                : 'flex-1 py-2.5 px-3 rounded-xl display-font font-extrabold text-sm border-2 border-transparent hover:bg-white/70';
+            document.getElementById('tab-manual').className = !isScan
+                ? 'flex-1 py-2.5 px-3 rounded-xl display-font font-extrabold text-sm border-2 border-black bg-[#F472B6] text-black shadow-brutal-sm'
+                : 'flex-1 py-2.5 px-3 rounded-xl display-font font-extrabold text-sm border-2 border-transparent hover:bg-white/70';
+        }
+
+        function addPerson() {
+            const input = document.getElementById('new-person-name');
+            const colorId = document.getElementById('new-person-color').value;
+            const name = input.value.trim() || t().defaultNames[colorId];
+            state.people.push({ id: 'p_' + Date.now(), name, colorId });
+            input.value = '';
+            renderAll();
+            showToast(state.lang === 'ar' ? `أبشر! ${name} دخل الشلة.` : `${name} joined the squad!`, getColorObj(colorId).emoji);
+        }
+
+        function renamePerson(personId) {
+            const p = state.people.find(x => x.id === personId);
+            if (!p) return;
+            const next = prompt(state.lang === 'ar' ? 'اكتب الاسم الجديد:' : 'Enter new name:', p.name);
+            if (next && next.trim()) {
+                p.name = next.trim();
+                renderAll();
+            }
+        }
+
+        function removePerson(personId) {
+            if (state.people.length <= 1) {
+                showToast(t().toastNeedOne, '😅');
+                return;
+            }
+            state.people = state.people.filter(p => p.id !== personId);
+            state.items.forEach(item => {
+                item.assignedTo = item.assignedTo.filter(id => id !== personId);
+                if (item.assignedTo.length === 0) item.assignedTo = [state.people[0].id];
+            });
+            renderAll();
+        }
+
+        function addManualItem() {
+            const nameEl = document.getElementById('item-name');
+            const priceEl = document.getElementById('item-price');
+            const qtyEl = document.getElementById('item-qty');
+            const name = nameEl.value.trim();
+            const price = parseFloat(priceEl.value);
+            const qty = Math.max(1, parseInt(qtyEl.value, 10) || 1);
+
+            if (!name || isNaN(price) || price <= 0) {
+                showToast(t().toastInvalidItem, '⚠️');
+                return;
+            }
+            state.items.push({
+                id: 'i_' + Date.now(),
+                name,
+                price,
+                qty,
+                assignedTo: state.people.length ? [state.people[0].id] : []
+            });
+            nameEl.value = '';
+            priceEl.value = '';
+            qtyEl.value = '1';
+            renderAll();
+            showToast(state.lang === 'ar' ? `نزلنا ${name} في الحِساب!` : `Added ${name}!`, '🍽️');
+        }
+
+        function removeItem(itemId) {
+            state.items = state.items.filter(i => i.id !== itemId);
+            renderAll();
+        }
+
+        function toggleAssignment(itemId, personId) {
+            const item = state.items.find(i => i.id === itemId);
+            if (!item) return;
+            if (item.assignedTo.includes(personId)) {
+                if (item.assignedTo.length > 1) {
+                    item.assignedTo = item.assignedTo.filter(id => id !== personId);
+                }
+            } else {
+                item.assignedTo.push(personId);
+            }
+            renderAll();
+        }
+
+        function assignAll(itemId) {
+            const item = state.items.find(i => i.id === itemId);
+            if (!item) return;
+            item.assignedTo = state.people.map(p => p.id);
+            renderAll();
+        }
+
+        function toggleServiceMode() {
+            state.serviceMode = state.serviceMode === 'percent' ? 'flat' : 'percent';
+            document.getElementById('service-mode-btn').textContent = state.serviceMode === 'percent' ? '%' : t().flatLabel;
+            renderAll();
+        }
+
+        function setSplitMode(mode) {
+            state.splitMode = mode;
+            document.getElementById('split-prop-btn').className = mode === 'proportional'
+                ? 'flex-1 py-2 px-3 rounded-xl font-bold text-xs border-2 border-black bg-[#CCFF00]'
+                : 'flex-1 py-2 px-3 rounded-xl font-bold text-xs border-2 border-transparent hover:bg-gray-100';
+            document.getElementById('split-equal-btn').className = mode === 'equal'
+                ? 'flex-1 py-2 px-3 rounded-xl font-bold text-xs border-2 border-black bg-[#CCFF00]'
+                : 'flex-1 py-2 px-3 rounded-xl font-bold text-xs border-2 border-transparent hover:bg-gray-100';
+            renderAll();
+        }
+
+        function loadSampleOrder(silent) {
+            const dict = t();
+            state.people = [
+                { id: 'p1', name: dict.defaultNames.yellow, colorId: 'yellow' },
+                { id: 'p2', name: dict.defaultNames.pink,   colorId: 'pink' },
+                { id: 'p3', name: dict.defaultNames.purple, colorId: 'purple' },
+            ];
+            state.items = [
+                { id: 's1', name: dict.sampleItems[0], price: 165.00, qty: 1, assignedTo: ['p1'] },
+                { id: 's2', name: dict.sampleItems[1], price: 60.00,  qty: 1, assignedTo: ['p1'] },
+                { id: 's3', name: dict.sampleItems[2], price: 180.00, qty: 1, assignedTo: ['p2'] },
+                { id: 's4', name: dict.sampleItems[3], price: 165.00, qty: 1, assignedTo: ['p3'] },
+            ];
+            state.serviceMode = 'percent';
+            state.splitMode = 'proportional';
+            document.getElementById('service-mode-btn').textContent = '%';
+            document.getElementById('service-input').value = 14;
+            document.getElementById('delivery-input').value = 0;
+            document.getElementById('discount-input').value = 0;
+            setSplitMode('proportional');
+            if (!silent) showToast(dict.toastSample, '🍟');
+        }
+
+        function clearAll() {
+            state.items = [];
+            document.getElementById('service-input').value = 0;
+            document.getElementById('delivery-input').value = 0;
+            document.getElementById('discount-input').value = 0;
+            clearReceiptPreview();
+            renderAll();
+            showToast(t().toastReset, '✨');
+        }
+
+        function clearReceiptPreview() {
+            document.getElementById('receipt-preview-box').classList.add('hidden');
+            document.getElementById('receipt-upload').value = '';
+        }
+
+        function handleReceiptUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const dataUrl = e.target.result;
+                document.getElementById('receipt-preview-img').src = dataUrl;
+                document.getElementById('receipt-preview-box').classList.remove('hidden');
+                document.getElementById('scan-loading').classList.remove('hidden');
+                try {
+                    const base64 = dataUrl.split(',')[1];
+                    const extracted = await callGeminiReceiptScanner(base64, file.type || 'image/jpeg');
+                    if (extracted && Array.isArray(extracted.items) && extracted.items.length > 0) {
+                        state.items = extracted.items.map((it, idx) => ({
+                            id: 'ai_' + Date.now() + '_' + idx,
+                            name: it.name || 'Item',
+                            price: Number(it.price) || 0,
+                            qty: Math.max(1, Number(it.qty) || 1),
+                            assignedTo: state.people.length ? [state.people[0].id] : []
+                        }));
+                        if (Number(extracted.serviceCharge) > 0) {
+                            state.serviceMode = 'flat';
+                            document.getElementById('service-mode-btn').textContent = t().flatLabel;
+                            document.getElementById('service-input').value = Number(extracted.serviceCharge).toFixed(2);
+                        }
+                        if (Number(extracted.deliveryFee) > 0) {
+                            document.getElementById('delivery-input').value = Number(extracted.deliveryFee).toFixed(2);
+                        }
+                        if (Number(extracted.discount) > 0) {
+                            document.getElementById('discount-input').value = Number(extracted.discount).toFixed(2);
+                        }
+                        document.getElementById('receipt-status-text').textContent = t().toastExtracted(state.items.length);
+                        renderAll();
+                        showToast(t().toastExtracted(state.items.length), '📸');
+                    } else {
+                        throw new Error('No items found');
+                    }
+                } catch (err) {
+                    document.getElementById('receipt-status-text').textContent = t().toastScanFail;
+                    showToast(t().toastScanFail, '😵');
+                } finally {
+                    document.getElementById('scan-loading').classList.add('hidden');
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function callGeminiReceiptScanner(base64ImageData, mimeType) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{
+                    role: 'user',
+                    parts: [
+                        { text: 'Extract receipt line items (name, unit price, qty), total flat serviceCharge/tax, deliveryFee, and discount. Return JSON only.' },
+                        { inlineData: { mimeType, data: base64ImageData } }
+                    ]
+                }],
+                generationConfig: {
+                    responseMimeType: 'application/json',
+                    responseSchema: {
+                        type: 'OBJECT',
+                        properties: {
+                            items: {
+                                type: 'ARRAY',
+                                items: {
+                                    type: 'OBJECT',
+                                    properties: {
+                                        name: { type: 'STRING' },
+                                        price: { type: 'NUMBER' },
+                                        qty: { type: 'NUMBER' }
+                                    }
+                                }
+                            },
+                            serviceCharge: { type: 'NUMBER' },
+                            deliveryFee: { type: 'NUMBER' },
+                            discount: { type: 'NUMBER' }
+                        }
+                    }
+                }
+            };
+            const res = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (!res.ok) throw new Error('API Error');
+            const data = await res.json();
+            const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+            return text ? JSON.parse(text) : null;
+        }
+
+        function calculateTotals() {
+            const subtotal = state.items.reduce((sum, i) => sum + (i.price * i.qty), 0);
+            const svcVal = parseFloat(document.getElementById('service-input').value) || 0;
+            const deliveryTotal = parseFloat(document.getElementById('delivery-input').value) || 0;
+            const discountTotal = parseFloat(document.getElementById('discount-input').value) || 0;
+            const serviceTotal = state.serviceMode === 'percent' ? subtotal * (svcVal / 100) : svcVal;
+            const grandTotal = Math.max(0, subtotal + serviceTotal + deliveryTotal - discountTotal);
+            const count = Math.max(1, state.people.length);
+
+            const breakdown = state.people.map(person => {
+                let pSub = 0;
+                const pItems = [];
+                state.items.forEach(item => {
+                    if (item.assignedTo.includes(person.id)) {
+                        const splitCount = item.assignedTo.length;
+                        const share = (item.price * item.qty) / splitCount;
+                        pSub += share;
+                        pItems.push({ name: item.name, qty: item.qty, share, isShared: splitCount > 1, splitCount });
+                    }
+                });
+
+                const ratio = state.splitMode === 'proportional'
+                    ? (subtotal > 0 ? pSub / subtotal : 1 / count)
+                    : (1 / count);
+
+                const pSvc = serviceTotal * ratio;
+                const pDel = deliveryTotal * ratio;
+                const pDisc = discountTotal * ratio;
+                const pTotal = Math.max(0, pSub + pSvc + pDel - pDisc);
+
+                return {
+                    person,
+                    color: getColorObj(person.colorId),
+                    items: pItems,
+                    subtotal: pSub,
+                    service: pSvc,
+                    delivery: pDel,
+                    discount: pDisc,
+                    total: pTotal
+                };
+            });
+
+            return { subtotal, serviceTotal, deliveryTotal, discountTotal, grandTotal, breakdown };
+        }
+
+        function renderAll() {
+            renderSquad();
+            renderItems();
+            renderBreakdown(calculateTotals());
+        }
+
+        function renderSquad() {
+            document.getElementById('squad-count').textContent = state.people.length;
+            document.getElementById('squad-list').innerHTML = state.people.map(p => {
+                const c = getColorObj(p.colorId);
+                return `
+                    <div class="inline-flex items-center gap-2 border-[3px] border-black shadow-brutal-sm rounded-full ps-3 pe-1.5 py-1.5 font-extrabold text-sm"
+                         style="background-color:${c.hex}; color:${c.text};">
+                        <button onclick="renamePerson('${p.id}')" class="flex items-center gap-1 hover:underline">
+                            <span>${c.emoji}</span>
+                            <span>${p.name}</span>
+                        </button>
+                        <button onclick="removePerson('${p.id}')" class="w-6 h-6 rounded-full bg-black/15 hover:bg-black/30 flex items-center justify-center text-xs font-bold">✕</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderItems() {
+            const dict = t();
+            const container = document.getElementById('items-list');
+            const subtotal = state.items.reduce((sum, i) => sum + (i.price * i.qty), 0);
+            document.getElementById('subtotal-display').textContent = subtotal.toFixed(2);
+
+            if (state.items.length === 0) {
+                container.innerHTML = `<div class="border-2 border-dashed border-black/40 rounded-2xl p-8 text-center text-gray-500 font-bold text-sm">${dict.emptyItems}</div>`;
+                return;
+            }
+
+            container.innerHTML = state.items.map(item => {
+                const isShared = item.assignedTo.length > 1;
+                const first = state.people.find(p => p.id === item.assignedTo[0]);
+                const stripeColor = first ? getColorObj(first.colorId).hex : '#E5E7EB';
+                const totalItemPrice = (item.price * item.qty).toFixed(2);
+
+                const buttons = state.people.map(p => {
+                    const c = getColorObj(p.colorId);
+                    const active = item.assignedTo.includes(p.id);
+                    return `
+                        <button onclick="toggleAssignment('${item.id}', '${p.id}')"
+                            class="px-2.5 py-1 rounded-full text-[11px] font-bold border-2 border-black transition-all flex items-center gap-1 ${active ? 'shadow-brutal-sm scale-105' : 'opacity-45 bg-white text-black hover:opacity-80'}"
+                            style="${active ? `background-color:${c.hex}; color:${c.text};` : ''}">
+                            <span>${c.emoji}</span> ${p.name}
+                        </button>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="border-[2.5px] border-black rounded-2xl p-3.5 shadow-brutal-sm relative overflow-hidden ${isShared ? 'bg-striped-shared' : 'bg-white'}">
+                        <div class="absolute start-0 top-0 bottom-0 w-2 border-e-2 border-black" style="background-color:${isShared ? '#C084FC' : stripeColor}"></div>
+                        <div class="ps-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <h3 class="font-extrabold text-sm sm:text-base">${item.name}</h3>
+                                        ${item.qty > 1 ? `<span class="bg-black text-white font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-md">x${item.qty}</span>` : ''}
+                                        <span class="${isShared ? 'bg-[#00F0FF]' : 'bg-white'} border border-black text-[10px] font-extrabold px-1.5 py-0.5 rounded-md">
+                                            ${isShared ? `${dict.tagShared} (${item.assignedTo.length})` : dict.tagPersonal}
+                                        </span>
+                                    </div>
+                                    <p class="font-mono font-bold text-xs text-gray-600 mt-0.5">
+                                        ${item.price.toFixed(2)} ${dict.ea} • ${dict.totalWord}: <span class="text-black font-extrabold">${totalItemPrice}</span>
+                                    </p>
+                                </div>
+                                <button onclick="removeItem('${item.id}')" class="w-7 h-7 rounded-xl border-2 border-black bg-white hover:bg-red-100 flex items-center justify-center text-xs font-bold shrink-0">✕</button>
+                            </div>
+                            <div class="mt-3 flex flex-wrap items-center gap-1.5">
+                                ${buttons}
+                                <button onclick="assignAll('${item.id}')" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold border-2 border-black bg-black text-white hover:bg-gray-800 ms-auto">${dict.btnSplitAll}</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderBreakdown(data) {
+            const dict = t();
+            document.getElementById('grand-total-display').textContent = data.grandTotal.toFixed(2);
+            document.getElementById('summary-sub').textContent = data.subtotal.toFixed(2);
+            document.getElementById('summary-svc').textContent = data.serviceTotal.toFixed(2);
+            document.getElementById('summary-del').textContent = data.deliveryTotal.toFixed(2);
+            document.getElementById('summary-disc').textContent = '-' + data.discountTotal.toFixed(2);
+
+            document.getElementById('breakdown-list').innerHTML = data.breakdown.map(b => {
+                const itemsHtml = b.items.length === 0
+                    ? `<li class="text-xs italic text-black/60">${dict.noOrdersYet}</li>`
+                    : b.items.map(it => `
+                        <li class="flex justify-between text-xs font-semibold gap-2">
+                            <span class="truncate">${it.qty > 1 ? it.qty + 'x ' : ''}${it.name} ${it.isShared ? `<span class="opacity-70">(1/${it.splitCount})</span>` : ''}</span>
+                            <span class="font-mono font-bold shrink-0">${it.share.toFixed(2)}</span>
+                        </li>
+                    `).join('');
+
+                return `
+                    <div class="card-brutal rounded-2xl overflow-hidden bg-white">
+                        <div class="px-4 py-2.5 border-b-[3px] border-black flex items-center justify-between" style="background-color:${b.color.hex}; color:${b.color.text}">
+                            <div class="flex items-center gap-2 display-font font-extrabold text-lg">
+                                <span>${b.color.emoji}</span> <span>${b.person.name}</span>
+                            </div>
+                            <div class="font-mono font-extrabold text-xl">${b.total.toFixed(2)}</div>
+                        </div>
+                        <div class="p-3.5 space-y-2">
+                            <ul class="space-y-1">${itemsHtml}</ul>
+                            <div class="pt-2 border-t-2 border-dashed border-black/20 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-mono text-gray-600">
+                                <span>${dict.lblSubShort}: <b class="text-black">${b.subtotal.toFixed(2)}</b></span>
+                                ${b.service > 0 ? `<span>${dict.lblSvcShort}: <b class="text-black">+${b.service.toFixed(2)}</b></span>` : ''}
+                                ${b.delivery > 0 ? `<span>${dict.lblDelShort}: <b class="text-black">+${b.delivery.toFixed(2)}</b></span>` : ''}
+                                ${b.discount > 0 ? `<span>${dict.lblDiscShort}: <b class="text-emerald-700">-${b.discount.toFixed(2)}</b></span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function buildShareText() {
+            const dict = t();
+            const data = calculateTotals();
+            let text = `${dict.receiptHeader}\n------------------------\n`;
+            data.breakdown.forEach(b => {
+                text += `${b.color.emoji} *${b.person.name}*: ${b.total.toFixed(2)}\n`;
+                if (b.items.length > 0) {
+                    text += `   ↳ ${b.items.map(i => `${i.name}${i.isShared ? ` (1/${i.splitCount})` : ''}`).join(state.lang === 'ar' ? '، ' : ', ')}\n`;
+                }
+            });
+            text += `------------------------\n${dict.receiptTotal} ${data.grandTotal.toFixed(2)}\n`;
+            text += `_(${dict.receiptModeLabel} ${state.splitMode === 'proportional' ? dict.receiptModeProp : dict.receiptModeEqual})_`;
+            return text;
+        }
+
+        function openShareModal() {
+            const text = buildShareText();
+            const encoded = encodeURIComponent(text);
+            document.getElementById('share-preview-text').textContent = text;
+            document.getElementById('share-whatsapp').href = `https://wa.me/?text=${encoded}`;
+            document.getElementById('share-sms').href = `sms:?body=${encoded}`;
+            document.getElementById('share-telegram').href = `https://t.me/share/url?url=&text=${encoded}`;
+            document.getElementById('share-modal').classList.remove('hidden');
+        }
+
+        function closeShareModal() {
+            document.getElementById('share-modal').classList.add('hidden');
+        }
+
+        async function tryNativeShare(closeAfter) {
+            const text = buildShareText();
+            if (navigator.share) {
+                try {
+                    await navigator.share({ title: state.lang === 'ar' ? 'شير القروش' : 'SplitTheBag', text });
+                    celebrate();
+                    if (closeAfter) closeShareModal();
+                } catch (e) {}
+            } else {
+                copyBreakdown();
+                if (closeAfter) closeShareModal();
+            }
+        }
+
+        function copyBreakdown() {
+            const text = buildShareText();
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(t().toastCopied, '💅');
+                celebrate();
+            } catch (e) {
+                showToast(t().toastCopyFail, '😬');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const dict = t();
+            state.people = [
+                { id: 'p1', name: dict.defaultNames.yellow, colorId: 'yellow' },
+                { id: 'p2', name: dict.defaultNames.pink,   colorId: 'pink' },
+            ];
+            state.items = [];
+            state.serviceMode = 'percent';
+            state.splitMode = 'proportional';
+            applyLanguage();
+            populateColorSelect();
+            setSplitMode('proportional');
+        });
+    </script>
+</body>
+</html>
