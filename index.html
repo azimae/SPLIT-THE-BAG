@@ -291,6 +291,7 @@
                             <div>
                                 <p class="font-bold text-xs" data-i18n="receiptLocked">الفاتورة مرفوعة</p>
                                 <p class="text-[11px] text-gray-600" id="receipt-status-text"></p>
+                                <p class="text-[10px] text-gray-500 font-mono hidden" id="receipt-debug-hint"></p>
                             </div>
                         </div>
                         <button onclick="clearReceiptPreview()" class="text-xs font-bold underline px-2" data-i18n="btnRemove">حذف</button>
@@ -436,7 +437,7 @@
     </main>
 
     <script>
-        const WORKER_URL = "https://receipt-scanner-v1.asmaain2026.workers.dev/"; // <-- PASTE YOUR CLOUDFLARE WORKER URL HERE
+        const WORKER_URL = "https://receipt-scanner-v1.asmaain2026.workers.dev"; // <-- CLOUDFLARE WORKER URL (no trailing slash)
 
         const I18N = {
             ar: {
@@ -513,23 +514,16 @@
                 flatLabel: "ثابت",
                 toastCopied: "تمام، اتنسخ بنجاح.",
                 toastCopyFail: "ما قدرنا ننسخ، جرب تاني.",
-                toastSample: "نزلنا فاتورة تجريبية.",
                 toastReset: "مسحنا الكل، جاهزين لحساب جديد.",
                 toastNeedOne: "لازم يكون في شخص واحد على الأقل.",
                 toastInvalidItem: "أكتب اسم الصنف والسعر بشكل صحيح.",
                 toastWorkerMissing: "لسه ما اتضاف رابط WORKER_URL — استخدم اللصق الذكي أو الإضافة اليدوية حالياً.",
                 toastScanFail: "ما قدرنا نقرا الفاتورة، اتأكد من الرابط أو وضوح الصورة.",
+                toastScanNetworkFail: "تعذر الاتصال بالخادم (CORS أو شبكة أو رابط غلط).",
                 toastPasteEmpty: "الصق سطور الفاتورة أولاً.",
                 toastPasteDone: (n) => `تمام! ضفنا ${n} أصناف وحدّثنا الرسوم تلقائي.`,
                 scanSummaryFmt: (n, svc, del, disc) => `تمت إضافة ${n} أصناف • الخدمة/الضريبة: ${svc} • التوصيل: ${del} • الخصم: ${disc}`,
                 scanCompareFmt: (calc, printed) => printed > 0 ? `المحسوب: ${calc} | المطبوع بالفاتورة: ${printed}` : `المحسوب: ${calc}`,
-                receiptHeader: "🧾 *قطية — تفاصيل الحساب* 🧾",
-                receiptTotal: "💰 *الحساب النهائي:*",
-                receiptModeLabel: "طريقة التقسيم:",
-                receiptModeProp: "نسبي (مظبوط)",
-                receiptModeEqual: "بالتساوي",
-                defaultNames: { yellow: "أصفر", pink: "وردي", purple: "موف", cyan: "سماوي", lime: "ليموني", orange: "برتقالي" },
-                sampleItems: [
                 receiptHeader: "🧾 *شير القروش — تفاصيل الحساب* 🧾",
                 receiptTotal: "💰 *الحساب النهائي:*",
                 receiptModeLabel: "طريقة التقسيم:",
@@ -611,12 +605,12 @@
                 flatLabel: "FLAT",
                 toastCopied: "Copied to clipboard!",
                 toastCopyFail: "Copy failed, try again.",
-                toastSample: "Sample receipt loaded.",
                 toastReset: "Cleared everything. Fresh start!",
                 toastNeedOne: "Need at least 1 person!",
                 toastInvalidItem: "Enter a valid item name and price.",
                 toastWorkerMissing: "Paste your Cloudflare Worker URL into WORKER_URL — use Smart Paste or manual entry for now.",
                 toastScanFail: "Couldn't read the receipt. Check the Worker URL or image clarity.",
+                toastScanNetworkFail: "Network/CORS error reaching the Worker. Check the URL, CORS headers, or preview sandbox.",
                 toastPasteEmpty: "Paste some receipt lines first.",
                 toastPasteDone: (n) => `Done! Added ${n} items and routed fees.`,
                 scanSummaryFmt: (n, svc, del, disc) => `Added ${n} items • Service/Tax: ${svc} • Delivery: ${del} • Discount: ${disc}`,
@@ -913,6 +907,8 @@
 
         function clearReceiptPreview() {
             document.getElementById('receipt-preview-box').classList.add('hidden');
+            document.getElementById('receipt-debug-hint').classList.add('hidden');
+            document.getElementById('receipt-debug-hint').textContent = '';
             document.getElementById('receipt-upload').value = '';
         }
 
@@ -921,7 +917,8 @@
             const file = event.target.files[0];
             if (!file) return;
 
-            if (!WORKER_URL || !WORKER_URL.trim()) {
+            const cleanWorkerUrl = (WORKER_URL || '').trim().replace(/\/+$/, '');
+            if (!cleanWorkerUrl) {
                 event.target.value = '';
                 document.getElementById('worker-missing-banner').classList.remove('hidden');
                 showToast(t().toastWorkerMissing, '⚙️');
@@ -938,21 +935,63 @@
 
                 document.getElementById('receipt-preview-img').src = dataUrl;
                 document.getElementById('receipt-preview-box').classList.remove('hidden');
+                document.getElementById('receipt-debug-hint').classList.add('hidden');
                 document.getElementById('scan-loading').classList.remove('hidden');
                 document.getElementById('scan-summary-banner').classList.add('hidden');
 
-                try {
-                    const response = await fetch(WORKER_URL.trim(), {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ imageBase64, mimeType })
-                    });
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 30000);
 
-                    if (!response.ok) {
-                        throw new Error(`HTTP ${response.status}`);
+                // Helper to send via XMLHttpRequest when sandboxed blob fetch throws TypeError
+                const postJsonViaXhr = (url, payload) => new Promise((resolve, reject) => {
+                    const xhr = new XMLHttpRequest();
+                    xhr.open('POST', url, true);
+                    xhr.timeout = 30000;
+                    xhr.setRequestHeader('Content-Type', 'application/json');
+                    xhr.onload = () => {
+                        if (xhr.status >= 200 && xhr.status < 300) {
+                            resolve(xhr.responseText);
+                        } else {
+                            reject(new Error(`HTTP ${xhr.status}${xhr.responseText ? `: ${xhr.responseText.slice(0, 120)}` : ''}`));
+                        }
+                    };
+                    xhr.onerror = () => reject(new TypeError('XHR Failed to fetch'));
+                    xhr.ontimeout = () => {
+                        const err = new Error('Timeout');
+                        err.name = 'AbortError';
+                        reject(err);
+                    };
+                    xhr.send(JSON.stringify(payload));
+                });
+
+                try {
+                    const payload = { imageBase64, mimeType };
+                    let parsed;
+
+                    try {
+                        const response = await fetch(cleanWorkerUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            mode: 'cors',
+                            signal: controller.signal,
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (!response.ok) {
+                            const errText = await response.text().catch(() => '');
+                            throw new Error(`HTTP ${response.status}${errText ? `: ${errText.slice(0, 120)}` : ''}`);
+                        }
+
+                        parsed = await response.json();
+                    } catch (fetchErr) {
+                        const isWrappedFetchBlock = fetchErr && fetchErr.name !== 'AbortError' &&
+                            (fetchErr instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(fetchErr.message || ''));
+                        if (!isWrappedFetchBlock) throw fetchErr;
+
+                        const rawText = await postJsonViaXhr(cleanWorkerUrl, payload);
+                        parsed = JSON.parse(rawText);
                     }
 
-                    const parsed = await response.json();
                     const itemsArr = Array.isArray(parsed.items) ? parsed.items : [];
                     const serviceAndTax = Number(parsed.serviceAndTax) || 0;
                     const delivery = Number(parsed.delivery) || 0;
@@ -1001,9 +1040,21 @@
                     celebrate();
                 } catch (err) {
                     console.error('Receipt Scan Error:', err);
-                    document.getElementById('receipt-status-text').textContent = t().toastScanFail;
-                    showToast(t().toastScanFail, '⚠️');
+                    const isAbort = err && err.name === 'AbortError';
+                    const isNetworkError = !isAbort && (err instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(err && err.message ? err.message : ''));
+                    const reason = isAbort
+                        ? (state.lang === 'ar' ? 'انتهت مهلة قراءة الفاتورة (30 ثانية).' : 'Receipt scan timed out (30s).')
+                        : (isNetworkError ? t().toastScanNetworkFail : `${t().toastScanFail} (${err.message || err})`);
+                    document.getElementById('receipt-status-text').textContent = reason;
+
+                    const debugHint = document.getElementById('receipt-debug-hint');
+                    if ((isNetworkError || isAbort) && location.protocol === 'blob:') {
+                        debugHint.textContent = 'Preview sandbox (blob:) often blocks external fetch/CORS. Test on your hosted page.';
+                        debugHint.classList.remove('hidden');
+                    }
+                    showToast(reason, '⚠️');
                 } finally {
+                    clearTimeout(timeoutId);
                     document.getElementById('scan-loading').classList.add('hidden');
                 }
             };
