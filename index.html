@@ -1001,13 +1001,21 @@
                     const defaultOwner = state.people.length ? [state.people[0].id] : [];
                     let addedCount = 0;
 
+                    const parseNum = (val) => {
+                        if (typeof val === 'number') return Number.isFinite(val) ? val : NaN;
+                        if (typeof val !== 'string') return NaN;
+                        const cleaned = val.replace(/[^0-9.-]+/g, '');
+                        const n = parseFloat(cleaned);
+                        return Number.isFinite(n) ? n : NaN;
+                    };
+
                     itemsArr.forEach((it, idx) => {
-                        const rawQty = parseInt(it.qty ?? it.quantity ?? 1, 10);
+                        const rawQty = parseInt(parseNum(it.qty ?? it.quantity ?? 1), 10);
                         const qty = Number.isFinite(rawQty) && rawQty >= 1 ? rawQty : 1;
 
-                        const lineTotal = Number(it.lineTotal ?? it.total ?? NaN);
-                        const explicitUnit = Number(it.unitPrice ?? it.unit_price ?? NaN);
-                        const fallbackPrice = Number(it.price ?? NaN);
+                        const lineTotal = parseNum(it.lineTotal ?? it.line_total ?? it.total ?? NaN);
+                        const explicitUnit = parseNum(it.unitPrice ?? it.unit_price ?? NaN);
+                        const fallbackPrice = parseNum(it.price ?? NaN);
 
                         let price = 0;
                         if (!isNaN(explicitUnit) && explicitUnit > 0) {
@@ -1015,7 +1023,6 @@
                         } else if (!isNaN(lineTotal) && lineTotal > 0) {
                             price = lineTotal / qty;
                         } else if (!isNaN(fallbackPrice) && fallbackPrice > 0) {
-                            // If a legacy/fallback response returned a multiplied price with qty > 1, normalize if needed
                             price = qty > 1 && it.priceIsLineTotal ? (fallbackPrice / qty) : fallbackPrice;
                         }
 
