@@ -143,6 +143,11 @@
                 <pre id="share-preview-text" class="text-xs font-mono whitespace-pre-wrap leading-relaxed text-black/90"></pre>
             </div>
 
+            <div class="bg-white border-2 border-black rounded-2xl p-1.5 mb-4 flex gap-1.5">
+                <button id="share-fmt-summary" type="button" onclick="setShareFormat('summary')" class="flex-1 py-2 px-3 rounded-xl font-extrabold text-xs border-2 border-transparent hover:bg-gray-100" data-i18n="shareFormatSummary">💵 المبالغ فقط</button>
+                <button id="share-fmt-detailed" type="button" onclick="setShareFormat('detailed')" class="flex-1 py-2 px-3 rounded-xl font-extrabold text-xs border-2 border-black bg-[#CCFF00]" data-i18n="shareFormatDetailed">🧾 بالتفصيل</button>
+            </div>
+
             <div class="grid grid-cols-2 gap-3 mb-3">
                 <a id="share-whatsapp" href="#" target="_blank" rel="noopener" onclick="celebrate()" class="btn-brutal bg-[#25D366] text-black py-3 px-3 rounded-2xl display-font font-extrabold text-sm flex items-center justify-center gap-2">
                     <span>💬</span> <span data-i18n="shareWA">واتساب</span>
@@ -498,6 +503,8 @@
                 shareModalBadge: "شارك الحساب",
                 shareModalTitle: "أرسل التفاصيل للأصحاب",
                 shareModalSub: "اختر التطبيق أو انسخ النص مباشرة.",
+                shareFormatSummary: "💵 المبالغ فقط",
+                shareFormatDetailed: "🧾 بالتفصيل",
                 shareWA: "واتساب",
                 shareSMS: "الرسائل (SMS)",
                 shareTG: "تليجرام",
@@ -589,6 +596,8 @@
                 shareModalBadge: "SHARE",
                 shareModalTitle: "Send the Breakdown",
                 shareModalSub: "Pick an app or copy directly to your clipboard.",
+                shareFormatSummary: "💵 Amounts Only",
+                shareFormatDetailed: "🧾 Detailed",
                 shareWA: "WhatsApp",
                 shareSMS: "Messages (SMS)",
                 shareTG: "Telegram",
@@ -643,6 +652,7 @@
             editingPersonId: null,
             editingPersonColorId: 'yellow',
             editingItemId: null,
+            shareFormat: 'detailed',
         };
 
         function t() { return I18N[state.lang]; }
@@ -1326,28 +1336,77 @@
         }
 
         // --- Share & Copy ---
-        function buildShareText() {
+        function setShareFormat(format) {
+            state.shareFormat = format === 'summary' ? 'summary' : 'detailed';
+            const sumBtn = document.getElementById('share-fmt-summary');
+            const detBtn = document.getElementById('share-fmt-detailed');
+            if (sumBtn && detBtn) {
+                sumBtn.className = state.shareFormat === 'summary'
+                    ? 'flex-1 py-2 px-3 rounded-xl font-extrabold text-xs border-2 border-black bg-[#CCFF00]'
+                    : 'flex-1 py-2 px-3 rounded-xl font-extrabold text-xs border-2 border-transparent hover:bg-gray-100';
+                detBtn.className = state.shareFormat === 'detailed'
+                    ? 'flex-1 py-2 px-3 rounded-xl font-extrabold text-xs border-2 border-black bg-[#CCFF00]'
+                    : 'flex-1 py-2 px-3 rounded-xl font-extrabold text-xs border-2 border-transparent hover:bg-gray-100';
+            }
+            refreshShareModalText();
+        }
+
+        function buildShareText(format = state.shareFormat) {
             const dict = t();
             const data = calculateTotals();
-            let text = `${dict.receiptHeader}\n------------------------\n`;
-            data.breakdown.forEach(b => {
-                text += `${b.color.emoji} *${b.person.name}*: ${b.total.toFixed(2)}\n`;
-                if (b.items.length > 0) {
-                    text += `   ↳ ${b.items.map(i => `${i.name}${i.isShared ? ` (1/${i.splitCount})` : ''}`).join(state.lang === 'ar' ? '، ' : ', ')}\n`;
+            const modeLabel = state.splitMode === 'proportional' ? dict.receiptModeProp : dict.receiptModeEqual;
+
+            const lines = [
+                dict.receiptHeader,
+                '━━━━━━━━━━━━━━━━━━━━',
+            ];
+
+            data.breakdown.forEach((b, idx) => {
+                if (format === 'summary') {
+                    lines.push(`${idx + 1}. ${b.color.emoji} *${b.person.name}* — *${b.total.toFixed(2)}*`);
+                } else {
+                    lines.push(`${b.color.emoji} *${b.person.name}* — *${b.total.toFixed(2)}*`);
+                    if (b.items.length === 0) {
+                        lines.push(`   • _${dict.noOrdersYet}_`);
+                    } else {
+                        b.items.forEach(i => {
+                            const qtyPrefix = i.qty > 1 ? `${i.qty}x ` : '';
+                            const shareTag = i.isShared ? ` _(1/${i.splitCount})_` : '';
+                            lines.push(`   • ${qtyPrefix}${i.name}${shareTag}: ${i.share.toFixed(2)}`);
+                        });
+                    }
+                    const feeParts = [];
+                    if (b.service > 0) feeParts.push(`${dict.lblSvcShort} +${b.service.toFixed(2)}`);
+                    if (b.delivery > 0) feeParts.push(`${dict.lblDelShort} +${b.delivery.toFixed(2)}`);
+                    if (b.discount > 0) feeParts.push(`${dict.lblDiscShort} -${b.discount.toFixed(2)}`);
+                    if (feeParts.length > 0) {
+                        lines.push(`   _${feeParts.join(' • ')}_`);
+                    }
+                    if (idx < data.breakdown.length - 1) lines.push('');
                 }
             });
-            text += `------------------------\n${dict.receiptTotal} ${data.grandTotal.toFixed(2)}\n`;
-            text += `_(${dict.receiptModeLabel} ${state.splitMode === 'proportional' ? dict.receiptModeProp : dict.receiptModeEqual})_`;
-            return text;
+
+            lines.push('━━━━━━━━━━━━━━━━━━━━');
+            lines.push(`${dict.receiptTotal} *${data.grandTotal.toFixed(2)}*`);
+            lines.push(`_${dict.receiptModeLabel} ${modeLabel}_`);
+            return lines.join('\n');
+        }
+
+        function refreshShareModalText() {
+            const text = buildShareText();
+            const encoded = encodeURIComponent(text);
+            const preview = document.getElementById('share-preview-text');
+            if (preview) preview.textContent = text;
+            const wa = document.getElementById('share-whatsapp');
+            const sms = document.getElementById('share-sms');
+            const tg = document.getElementById('share-telegram');
+            if (wa) wa.href = `https://wa.me/?text=${encoded}`;
+            if (sms) sms.href = `sms:?body=${encoded}`;
+            if (tg) tg.href = `https://t.me/share/url?url=&text=${encoded}`;
         }
 
         function openShareModal() {
-            const text = buildShareText();
-            const encoded = encodeURIComponent(text);
-            document.getElementById('share-preview-text').textContent = text;
-            document.getElementById('share-whatsapp').href = `https://wa.me/?text=${encoded}`;
-            document.getElementById('share-sms').href = `sms:?body=${encoded}`;
-            document.getElementById('share-telegram').href = `https://t.me/share/url?url=&text=${encoded}`;
+            setShareFormat(state.shareFormat || 'detailed');
             document.getElementById('share-modal').classList.remove('hidden');
         }
 
