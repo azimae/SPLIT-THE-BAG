@@ -14,7 +14,7 @@
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
     <script>
-        tailwind.config = {
+        const WORKER_URL = "[https://receipt-scanner-v2.asmaain2026.workers.dev](https://receipt-scanner-v2.asmaain2026.workers.dev)";
             theme: {
                 extend: {
                     fontFamily: {
@@ -437,7 +437,7 @@
     </main>
 
     <script>
-        const WORKER_URL = "https://receipt-scanner-v1.asmaain2026.workers.dev"; // <-- CLOUDFLARE WORKER URL (no trailing slash)
+        const WORKER_URL = "https://receipt-scanner-v2.asmaain2026.workers.dev";
 
         const I18N = {
             ar: {
