@@ -14,7 +14,7 @@
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
     <script>
-        const WORKER_URL = "[https://receipt-scanner-v2.asmaain2026.workers.dev](https://receipt-scanner-v2.asmaain2026.workers.dev)";
+        const WORKER_URL = "https://receipt-scanner-api.asmaain2026.workers.dev"; // <-- replace with your new Worker URL
             theme: {
                 extend: {
                     fontFamily: {
@@ -1002,14 +1002,30 @@
                     let addedCount = 0;
 
                     itemsArr.forEach((it, idx) => {
-                        const price = Number(it.price);
+                        const rawQty = parseInt(it.qty ?? it.quantity ?? 1, 10);
+                        const qty = Number.isFinite(rawQty) && rawQty >= 1 ? rawQty : 1;
+
+                        const lineTotal = Number(it.lineTotal ?? it.total ?? NaN);
+                        const explicitUnit = Number(it.unitPrice ?? it.unit_price ?? NaN);
+                        const fallbackPrice = Number(it.price ?? NaN);
+
+                        let price = 0;
+                        if (!isNaN(explicitUnit) && explicitUnit > 0) {
+                            price = explicitUnit;
+                        } else if (!isNaN(lineTotal) && lineTotal > 0) {
+                            price = lineTotal / qty;
+                        } else if (!isNaN(fallbackPrice) && fallbackPrice > 0) {
+                            // If a legacy/fallback response returned a multiplied price with qty > 1, normalize if needed
+                            price = qty > 1 && it.priceIsLineTotal ? (fallbackPrice / qty) : fallbackPrice;
+                        }
+
                         const name = (it.name || '').toString().trim();
                         if (name && !isNaN(price) && price > 0) {
                             state.items.push({
                                 id: 'ai_' + Date.now() + '_' + idx,
                                 name,
                                 price,
-                                qty: 1,
+                                qty,
                                 assignedTo: [...defaultOwner]
                             });
                             addedCount++;
