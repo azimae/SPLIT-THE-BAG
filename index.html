@@ -6,14 +6,12 @@
     <title>شير القروش | SplitTheBag</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Changa & Readex Pro (Sudanese AR) + Syne, Bricolage Grotesque & JetBrains Mono (EN) -->
+    <!-- Google Fonts: Changa & Readex Pro (AR) + Syne, Bricolage Grotesque & JetBrains Mono (EN) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Changa:wght@700;800&family=JetBrains+Mono:wght@500;700;800&family=Readex+Pro:wght@500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
     <!-- Canvas Confetti -->
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-    <!-- Tesseract.js v5 (Standalone Client-Side OCR for Arabic + English) -->
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
     <script>
         tailwind.config = {
@@ -39,7 +37,7 @@
     <style>
         body {
             background-color: #FFFBF0;
-            background-image: radial-gradient(#000000 1.1px, transparent 1.1px);
+            background-image: radial-gradient(#000000 1.05px, transparent 1.05px);
             background-size: 24px 24px;
             color: #000000;
             overflow-x: hidden;
@@ -73,25 +71,61 @@
                 -45deg,
                 #FFFFFF,
                 #FFFFFF 12px,
-                #F5F3FF 12px,
-                #F5F3FF 24px
+                #F3E8FF 12px,
+                #F3E8FF 24px
             );
         }
 
         @keyframes floatSlow {
-            0%, 100% { transform: translateY(0px) rotate(-2deg); }
-            50% { transform: translateY(-6px) rotate(2deg); }
+            0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+            50% { transform: translateY(-5px) rotate(1.5deg); }
         }
-        .animate-float { animation: floatSlow 3.5s ease-in-out infinite; }
+        .animate-float { animation: floatSlow 3.6s ease-in-out infinite; }
     </style>
 </head>
 <body class="min-h-screen pb-16">
 
     <!-- Toast Notification -->
-    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] hidden pointer-events-none">
-        <div class="bg-[#CCFF00] border-[3px] border-black shadow-brutal px-5 py-3 rounded-2xl display-font font-extrabold text-sm sm:text-base flex items-center gap-2 whitespace-nowrap">
-            <span id="toast-icon">🔥</span>
-            <span id="toast-msg">كلام سمح!</span>
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] hidden pointer-events-none max-w-[92vw]">
+        <div class="bg-[#CCFF00] border-[3px] border-black shadow-brutal px-5 py-3 rounded-2xl display-font font-extrabold text-xs sm:text-sm flex items-center gap-2 text-center">
+            <span id="toast-icon">✅</span>
+            <span id="toast-msg">تمام!</span>
+        </div>
+    </div>
+
+    <!-- Rename Person Modal -->
+    <div id="rename-modal" class="fixed inset-0 z-[60] hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target === this) closeRenameModal()">
+        <div class="bg-[#FFFBF0] border-[4px] border-black shadow-brutal-lg rounded-3xl max-w-sm w-full p-5 relative">
+            <button onclick="closeRenameModal()" class="absolute top-4 end-4 w-8 h-8 rounded-xl border-[3px] border-black bg-white hover:bg-red-100 font-extrabold text-xs flex items-center justify-center">✕</button>
+            <h3 class="display-font font-extrabold text-xl mb-3" data-i18n="renameTitle">تعديل الاسم واللون</h3>
+            <input id="rename-input" type="text" class="w-full border-[3px] border-black rounded-xl px-3 py-2.5 font-bold text-sm bg-white mb-3 focus:outline-none focus:ring-2 focus:ring-[#F472B6]">
+            <div id="rename-color-picker" class="flex flex-wrap gap-2 mb-4"></div>
+            <button onclick="savePersonEdit()" class="w-full btn-brutal bg-[#CCFF00] py-2.5 rounded-xl display-font font-extrabold text-sm" data-i18n="btnSaveEdit">حفظ التعديل</button>
+        </div>
+    </div>
+
+    <!-- Edit Item Modal -->
+    <div id="edit-item-modal" class="fixed inset-0 z-[60] hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target === this) closeEditItemModal()">
+        <div class="bg-[#FFFBF0] border-[4px] border-black shadow-brutal-lg rounded-3xl max-w-sm w-full p-5 relative">
+            <button onclick="closeEditItemModal()" class="absolute top-4 end-4 w-8 h-8 rounded-xl border-[3px] border-black bg-white hover:bg-red-100 font-extrabold text-xs flex items-center justify-center">✕</button>
+            <h3 class="display-font font-extrabold text-xl mb-3" data-i18n="editItemTitle">تعديل الصنف</h3>
+            <div class="space-y-3 mb-4">
+                <div>
+                    <label class="block text-[11px] font-extrabold mb-1" data-i18n="lblItemName">اسم الصنف</label>
+                    <input id="edit-item-name" type="text" class="w-full border-[3px] border-black rounded-xl px-3 py-2 font-bold text-sm bg-white focus:outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-extrabold mb-1" data-i18n="lblPrice">السعر</label>
+                        <input id="edit-item-price" type="number" step="0.01" class="w-full border-[3px] border-black rounded-xl px-3 py-2 font-mono font-bold text-sm bg-white focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-extrabold mb-1" data-i18n="lblQty">الكمية</label>
+                        <input id="edit-item-qty" type="number" min="1" class="w-full border-[3px] border-black rounded-xl px-3 py-2 font-mono font-bold text-sm bg-white focus:outline-none">
+                    </div>
+                </div>
+            </div>
+            <button onclick="saveItemEdit()" class="w-full btn-brutal bg-[#CCFF00] py-2.5 rounded-xl display-font font-extrabold text-sm" data-i18n="btnSaveEdit">حفظ التعديل</button>
         </div>
     </div>
 
@@ -100,13 +134,12 @@
         <div class="bg-[#FFFBF0] border-[4px] border-black shadow-brutal-lg rounded-3xl max-w-md w-full p-5 sm:p-6 relative">
             <button onclick="closeShareModal()" class="absolute top-4 end-4 w-9 h-9 rounded-xl border-[3px] border-black bg-white hover:bg-red-100 font-extrabold text-sm flex items-center justify-center">✕</button>
             <div class="mb-4 pe-8">
-                <span class="inline-block bg-[#CCFF00] border-2 border-black px-2.5 py-0.5 rounded-full text-[11px] font-extrabold mb-1.5" data-i18n="shareModalBadge">شير يا زول</span>
-                <h3 class="display-font font-extrabold text-2xl" data-i18n="shareModalTitle">رسّل الحِساب للشلة</h3>
-                <p class="text-xs font-semibold text-gray-600 mt-0.5" data-i18n="shareModalSub">اختار التطبيق أو انسخو للسناب طوالي.</p>
+                <span class="inline-block bg-[#CCFF00] border-2 border-black px-2.5 py-0.5 rounded-full text-[11px] font-extrabold mb-1.5" data-i18n="shareModalBadge">شارك الحساب</span>
+                <h3 class="display-font font-extrabold text-2xl" data-i18n="shareModalTitle">أرسل التفاصيل للأصحاب</h3>
+                <p class="text-xs font-semibold text-gray-600 mt-0.5" data-i18n="shareModalSub">اختر التطبيق أو انسخ النص مباشرة.</p>
             </div>
 
-            <!-- Live Message Preview -->
-            <div class="bg-white border-[2px] border-black rounded-2xl p-3 mb-4 max-h-40 overflow-y-auto">
+            <div class="bg-white border-[2px] border-black rounded-2xl p-3 mb-4 max-h-44 overflow-y-auto">
                 <pre id="share-preview-text" class="text-xs font-mono whitespace-pre-wrap leading-relaxed text-black/90"></pre>
             </div>
 
@@ -126,7 +159,7 @@
             </div>
 
             <button onclick="tryNativeShare(true)" class="w-full btn-brutal bg-[#F472B6] text-black py-3 rounded-2xl display-font font-extrabold text-sm flex items-center justify-center gap-2">
-                <span>📲</span> <span data-i18n="shareNative">شير بأي تطبيق تاني</span>
+                <span>📲</span> <span data-i18n="shareNative">مشاركة عبر أي تطبيق</span>
             </button>
         </div>
     </div>
@@ -134,30 +167,23 @@
     <!-- Header -->
     <header class="max-w-6xl mx-auto px-4 pt-5 pb-4">
         <div class="bg-[#FDE047] card-brutal shadow-brutal-lg rounded-3xl p-5 sm:p-6 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div class="absolute top-0 end-0 bg-[#F472B6] border-b-[3px] border-s-[3px] border-black px-3 py-1 rounded-es-2xl text-[11px] font-extrabold text-black" data-i18n="cornerTag">
-                الدفع بالتمام يا فردة
-            </div>
-
-            <div class="pt-3 md:pt-0">
+            <div class="pt-1 md:pt-0">
                 <div class="inline-flex items-center gap-2 bg-white border-2 border-black px-3 py-1 rounded-full text-xs font-extrabold mb-2 shadow-brutal-sm">
-                    <span>⚡</span> <span data-i18n="badgeTop">شغل نضيف • حقك محفوظ • OCR مستقل</span>
+                    <span>⚡</span> <span data-i18n="badgeTop">تقسيم مظبوط • بدون لخبطة</span>
                 </div>
                 <h1 class="display-font font-extrabold text-4xl sm:text-5xl tracking-tight leading-none" id="app-title">
-                    شير <span class="text-[#DB2777]">القروش</span>
+                    شير القروش <span class="text-[#DB2777]">SplitTheBag</span>
                 </h1>
                 <p class="font-semibold text-sm sm:text-base mt-2 text-black/85" data-i18n="tagline">
-                    قسمة الحِساب بالساهل — منو أكل شنو؟ صور الفاتورة وريح بالك يا زول.
+                    ارفع الفاتورة أو ضيف الأصناف، وحدد الفردي والمشترك بسهولة.
                 </p>
             </div>
 
-            <div class="flex flex-wrap gap-2.5 w-full md:w-auto">
-                <button onclick="toggleLanguage()" class="btn-brutal bg-black text-[#CCFF00] px-4 py-2.5 rounded-2xl display-font font-extrabold text-sm flex items-center gap-2">
+            <div class="flex flex-wrap gap-2 w-full md:w-auto">
+                <button onclick="toggleLanguage()" class="btn-brutal bg-black text-[#CCFF00] px-3.5 py-2 rounded-2xl display-font font-extrabold text-xs sm:text-sm flex items-center gap-1.5">
                     <span>🌍</span> <span id="lang-toggle-label">English</span>
                 </button>
-                <button onclick="loadSampleOrder(false)" class="btn-brutal bg-[#00F0FF] px-4 py-2.5 rounded-2xl font-extrabold text-sm flex items-center gap-2">
-                    <span>🍟</span> <span data-i18n="btnSample">تجربة جاهزة</span>
-                </button>
-                <button onclick="clearAll()" class="btn-brutal bg-white hover:bg-red-100 px-4 py-2.5 rounded-2xl font-extrabold text-sm flex items-center gap-1.5">
+                <button onclick="clearAll()" class="btn-brutal bg-white hover:bg-red-100 px-3.5 py-2 rounded-2xl font-extrabold text-xs sm:text-sm flex items-center gap-1.5">
                     <span>🗑️</span> <span data-i18n="btnReset">مسح الكل</span>
                 </button>
             </div>
@@ -169,14 +195,14 @@
         <!-- LEFT COLUMN -->
         <div class="lg:col-span-7 space-y-6">
 
-            <!-- 1. SQUAD MANAGER -->
+            <!-- 1. PEOPLE / SQUAD MANAGER -->
             <section class="bg-white card-brutal rounded-3xl p-5">
                 <div class="flex items-center justify-between mb-4">
                     <div>
                         <h2 class="display-font font-extrabold text-2xl flex items-center gap-2">
-                            <span>👯</span> <span data-i18n="squadTitle">الشلة المعانا</span>
+                            <span>👯</span> <span data-i18n="squadTitle">الناس المعانا</span>
                         </h2>
-                        <p class="text-xs font-semibold text-gray-600" data-i18n="squadSub">دوس على الاسم عشان تعدلو أو اختار ليك لون يمثل الزول.</p>
+                        <p class="text-xs font-semibold text-gray-600" data-i18n="squadSub">اضغط على الاسم لتعديله أو تغيير لونه.</p>
                     </div>
                     <div class="bg-[#CCFF00] border-2 border-black rounded-full px-3 py-1 font-mono font-bold text-xs shadow-brutal-sm">
                         <span id="squad-count">2</span> <span data-i18n="homiesLabel">أفراد</span>
@@ -186,86 +212,110 @@
                 <div id="squad-list" class="flex flex-wrap gap-2.5 mb-4"></div>
 
                 <div class="flex flex-col sm:flex-row gap-2.5">
-                    <input id="new-person-name" type="text" placeholder="اسم الزول أو الزولة (مثلاً: سارة، عمر)" data-i18n-placeholder="personPlaceholder"
+                    <input id="new-person-name" type="text" placeholder="اسم الشخص (مثلاً: سارة، عمر)" data-i18n-placeholder="personPlaceholder"
                         class="flex-1 border-[3px] border-black rounded-2xl px-4 py-2.5 font-bold text-sm bg-[#FFFBF0] focus:outline-none focus:ring-2 focus:ring-[#F472B6]">
                     <div class="flex gap-2">
                         <select id="new-person-color" class="border-[3px] border-black rounded-2xl px-3 py-2.5 font-bold text-sm bg-white focus:outline-none"></select>
                         <button onclick="addPerson()" class="btn-brutal bg-[#CCFF00] px-5 py-2.5 rounded-2xl display-font font-extrabold text-sm whitespace-nowrap" data-i18n="btnAddPerson">
-                            + أضف زول
+                            + إضافة
                         </button>
                     </div>
                 </div>
             </section>
 
-            <!-- 2. ADD ITEMS (Standalone Tesseract.js OCR & Manual Entry) -->
+            <!-- 2. ADD ITEMS (Worker AI Scan / Smart Paste / Manual) -->
             <section class="bg-white card-brutal rounded-3xl p-5">
-                <div class="flex gap-2 mb-5 bg-gray-100 p-1.5 rounded-2xl border-2 border-black">
-                    <button id="tab-scan" onclick="switchAddTab('scan')" class="flex-1 py-2.5 px-3 rounded-xl display-font font-extrabold text-sm border-2 border-black bg-[#F472B6] text-black shadow-brutal-sm" data-i18n="tabScan">
-                        📸 صور الفاتورة (OCR)
+                <div class="grid grid-cols-3 gap-1.5 mb-5 bg-gray-100 p-1.5 rounded-2xl border-2 border-black">
+                    <button id="tab-scan" onclick="switchAddTab('scan')" class="py-2.5 px-2 rounded-xl display-font font-extrabold text-xs sm:text-sm border-2 border-black bg-[#F472B6] text-black shadow-brutal-sm" data-i18n="tabScan">
+                        📸 ارفع الفاتورة
                     </button>
-                    <button id="tab-manual" onclick="switchAddTab('manual')" class="flex-1 py-2.5 px-3 rounded-xl display-font font-extrabold text-sm border-2 border-transparent hover:bg-white/70" data-i18n="tabManual">
-                        ✍️ إضافة يدوية
+                    <button id="tab-paste" onclick="switchAddTab('paste')" class="py-2.5 px-2 rounded-xl display-font font-extrabold text-xs sm:text-sm border-2 border-transparent hover:bg-white/70" data-i18n="tabPaste">
+                        📋 لصق ذكي
+                    </button>
+                    <button id="tab-manual" onclick="switchAddTab('manual')" class="py-2.5 px-2 rounded-xl display-font font-extrabold text-xs sm:text-sm border-2 border-transparent hover:bg-white/70" data-i18n="tabManual">
+                        ✍️ ضيف صنف
                     </button>
                 </div>
 
-                <!-- Offline Tesseract.js Receipt Scan -->
+                <!-- Panel 1: Cloudflare Worker AI Receipt Scan -->
                 <div id="panel-scan" class="space-y-4">
                     <label for="receipt-upload" class="block cursor-pointer group">
                         <div class="border-[3px] border-dashed border-black bg-[#FDF2F8] group-hover:bg-[#FCE7F3] transition-colors rounded-3xl p-6 text-center">
                             <div class="text-5xl mb-2 animate-float">🧾</div>
-                            <h3 class="display-font font-extrabold text-lg" data-i18n="uploadTitle">صور أو ارفع الفاتورة يا فردة</h3>
-                            <p class="text-xs font-semibold text-gray-600 mt-1" data-i18n="uploadSub">شغّال مباشرة في المتصفح (عربي + إنجليزي) بدون مفتاح API أو سيرفر!</p>
+                            <h3 class="display-font font-extrabold text-lg" data-i18n="uploadTitle">ارفع صورة الفاتورة</h3>
+                            <p class="text-xs font-semibold text-gray-600 mt-1" data-i18n="uploadSub">الـ AI يفرز الأصناف من الخدمة والضريبة والتوصيل والخصم تلقائياً (عربي وإنجليزي).</p>
                             <div class="inline-block mt-4 btn-brutal bg-[#FDE047] px-5 py-2 rounded-xl font-extrabold text-xs" data-i18n="uploadBtn">
-                                اختار صورة الفاتورة
+                                اختيار صورة
                             </div>
                             <input id="receipt-upload" type="file" accept="image/*" class="hidden" onchange="handleReceiptUpload(event)">
                         </div>
                     </label>
 
-                    <!-- Live Progress Bar -->
-                    <div id="scan-loading" class="hidden bg-[#00F0FF] border-[3px] border-black rounded-2xl p-4 shadow-brutal-sm space-y-2.5">
-                        <div class="flex items-center justify-between gap-3">
-                            <div class="flex items-center gap-3">
-                                <div class="w-7 h-7 border-4 border-black border-t-transparent rounded-full animate-spin shrink-0"></div>
-                                <div>
-                                    <p class="display-font font-extrabold text-sm" data-i18n="scanningTitle">جاري قراءة الفاتورة...</p>
-                                    <p class="text-xs font-semibold" id="scan-status-detail" data-i18n="scanningSub">براحة علينا، بنفرز ليك الأسعار والأصناف.</p>
-                                </div>
-                            </div>
-                            <span id="scan-percent" class="font-mono font-extrabold text-sm bg-white border-2 border-black px-2 py-0.5 rounded-lg">0%</span>
+                    <!-- Worker Not Configured Warning Banner -->
+                    <div id="worker-missing-banner" class="hidden bg-[#FDE047] border-[3px] border-black rounded-2xl p-3.5 shadow-brutal-sm space-y-2">
+                        <div class="flex items-start justify-between gap-2">
+                            <p class="display-font font-extrabold text-sm" data-i18n="workerMissingTitle">رابط الخادم (WORKER_URL) ما اتضاف لسه</p>
+                            <button onclick="document.getElementById('worker-missing-banner').classList.add('hidden')" class="text-xs font-extrabold underline">✕</button>
                         </div>
-                        <div class="w-full h-4 bg-white border-2 border-black rounded-full overflow-hidden">
-                            <div id="scan-progress-bar" class="h-full bg-[#CCFF00] transition-all duration-150" style="width: 0%"></div>
+                        <p class="text-xs font-semibold leading-relaxed" data-i18n="workerMissingDesc">
+                            صاحب الموقع محتاج يلصق رابط الـ Cloudflare Worker في السطر الأول جوه WORKER_URL. حالياً تقدر تستخدم "لصق ذكي" أو تضيف الأصناف بيدك عادي.
+                        </p>
+                        <button onclick="switchAddTab('paste')" class="btn-brutal bg-[#00F0FF] px-3 py-1.5 rounded-xl font-extrabold text-xs" data-i18n="goToSmartPaste">
+                            📋 افتح اللصق الذكي
+                        </button>
+                    </div>
+
+                    <!-- Loading State -->
+                    <div id="scan-loading" class="hidden bg-[#00F0FF] border-[3px] border-black rounded-2xl p-4 shadow-brutal-sm flex items-center gap-3">
+                        <div class="w-7 h-7 border-4 border-black border-t-transparent rounded-full animate-spin shrink-0"></div>
+                        <div>
+                            <p class="display-font font-extrabold text-sm" data-i18n="scanningTitle">جاري تحليل الفاتورة...</p>
+                            <p class="text-xs font-semibold" data-i18n="scanningSub">بنفصل الأصناف عن الرسوم والضريبة.</p>
                         </div>
                     </div>
 
-                    <!-- Receipt Preview -->
+                    <!-- Confirmation Summary Banner -->
+                    <div id="scan-summary-banner" class="hidden bg-[#CCFF00] border-[3px] border-black rounded-2xl p-3.5 shadow-brutal-sm space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="display-font font-extrabold text-sm" data-i18n="scanDoneTitle">تم قراءة الفاتورة ✅</p>
+                            <button onclick="document.getElementById('scan-summary-banner').classList.add('hidden')" class="text-xs font-extrabold underline">✕</button>
+                        </div>
+                        <p id="scan-summary-text" class="text-xs font-bold leading-relaxed"></p>
+                        <p id="scan-compare-text" class="text-[11px] font-mono font-bold bg-white/75 border border-black rounded-lg px-2.5 py-1 inline-block"></p>
+                    </div>
+
+                    <!-- Receipt Thumbnail -->
                     <div id="receipt-preview-box" class="hidden flex items-center justify-between bg-gray-50 border-2 border-black rounded-2xl p-2.5">
                         <div class="flex items-center gap-3">
                             <img id="receipt-preview-img" src="" alt="Receipt" class="w-12 h-12 object-cover rounded-lg border-2 border-black">
                             <div>
-                                <p class="font-bold text-xs" data-i18n="receiptLocked">الفاتورة وصلت 🔒</p>
+                                <p class="font-bold text-xs" data-i18n="receiptLocked">الفاتورة مرفوعة</p>
                                 <p class="text-[11px] text-gray-600" id="receipt-status-text"></p>
                             </div>
                         </div>
                         <button onclick="clearReceiptPreview()" class="text-xs font-bold underline px-2" data-i18n="btnRemove">حذف</button>
                     </div>
-
-                    <!-- Collapsible Raw OCR Text Box -->
-                    <details id="raw-ocr-box" class="hidden bg-[#FFFBF0] border-[2px] border-black rounded-2xl p-3">
-                        <summary class="cursor-pointer font-extrabold text-xs flex items-center justify-between select-none">
-                            <span data-i18n="rawOcrTitle">📄 النص المستخرج من الفاتورة (للمراجعة أو النسخ)</span>
-                            <span class="text-[10px] bg-[#FDE047] border border-black px-2 py-0.5 rounded-md font-mono">OCR</span>
-                        </summary>
-                        <textarea id="raw-ocr-text" readonly rows="6" class="mt-2.5 w-full bg-white border-2 border-black rounded-xl p-2.5 text-xs font-mono leading-relaxed focus:outline-none"></textarea>
-                    </details>
                 </div>
 
-                <!-- Manual Entry -->
+                <!-- Panel 2: Smart Paste Fallback -->
+                <div id="panel-paste" class="hidden space-y-3">
+                    <div class="bg-[#F3E8FF] border-2 border-black rounded-2xl p-3 text-xs font-semibold">
+                        <p data-i18n="pasteHelp">الصق سطور الفاتورة هنا (كل سطر صنف وسعر). سطور الخدمة والضريبة والتوصيل والخصم بتروح لخاناتها تلقائي، والمجموع النهائي بيتم تجاهلو.</p>
+                    </div>
+                    <textarea id="smart-paste-input" rows="5"
+                        placeholder="وجبة تشيكن برجر - 165&#10;أصابع موزاريلا 60&#10;خدمة الصالة 79.80&#10;خصم 20"
+                        data-i18n-placeholder="pastePlaceholder"
+                        class="w-full border-[3px] border-black rounded-2xl p-3 font-mono text-xs bg-[#FFFBF0] focus:outline-none focus:ring-2 focus:ring-[#F472B6] leading-relaxed"></textarea>
+                    <button onclick="parseSmartPaste()" class="w-full btn-brutal bg-[#00F0FF] py-3 rounded-2xl display-font font-extrabold text-sm" data-i18n="btnParsePaste">
+                        ⚡ فرز وإضافة تلقائي
+                    </button>
+                </div>
+
+                <!-- Panel 3: Manual Entry -->
                 <div id="panel-manual" class="hidden space-y-3">
                     <div class="grid grid-cols-12 gap-2.5">
                         <div class="col-span-12 sm:col-span-6">
-                            <label class="block text-[11px] font-extrabold mb-1" data-i18n="lblItemName">اسم الطلب</label>
+                            <label class="block text-[11px] font-extrabold mb-1" data-i18n="lblItemName">اسم الصنف</label>
                             <input id="item-name" type="text" placeholder="مثلاً: بطاطس محمرة" data-i18n-placeholder="itemPlaceholder" class="w-full border-[3px] border-black rounded-xl px-3 py-2 font-bold text-sm bg-[#FFFBF0] focus:outline-none focus:ring-2 focus:ring-[#F472B6]">
                         </div>
                         <div class="col-span-6 sm:col-span-3">
@@ -278,7 +328,6 @@
                         </div>
                     </div>
 
-                    <!-- Personal vs Shared + Owner Selector -->
                     <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
                         <div class="flex bg-gray-100 border-2 border-black rounded-xl p-1 gap-1 shrink-0">
                             <button type="button" id="manual-mode-personal" onclick="setManualMode('personal')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold border-2 border-black bg-[#FDE047]" data-i18n="tagPersonal">فردي</button>
@@ -288,7 +337,7 @@
                     </div>
 
                     <button onclick="addManualItem()" class="w-full btn-brutal bg-[#CCFF00] py-3 rounded-2xl display-font font-extrabold text-sm" data-i18n="btnAddItem">
-                        + نزل الطلب في الفاتورة
+                        + ضيف الصنف
                     </button>
                 </div>
             </section>
@@ -298,9 +347,9 @@
                 <div class="flex items-center justify-between mb-4">
                     <div>
                         <h2 class="display-font font-extrabold text-2xl flex items-center gap-2">
-                            <span>🍔</span> <span data-i18n="itemsTitle">حِساب الونسة / الطلبات</span>
+                            <span>🍔</span> <span data-i18n="itemsTitle">الأصناف</span>
                         </h2>
-                        <p class="text-xs font-semibold text-gray-600" data-i18n="itemsSub">دوس على الألوان عشان تحدد الطلب فردي ولا قطية (مشترك).</p>
+                        <p class="text-xs font-semibold text-gray-600" data-i18n="itemsSub">اضغط على الألوان لتحديد الصنف فردي أو مشترك (قطية).</p>
                     </div>
                     <div class="bg-[#FDE047] border-2 border-black rounded-xl px-3 py-1 font-mono font-extrabold text-xs">
                         <span data-i18n="lblSubShort">المجموع</span>: <span id="subtotal-display">0.00</span>
@@ -309,24 +358,24 @@
                 <div id="items-list" class="space-y-3"></div>
             </section>
 
-            <!-- 4. EXTRAS -->
+            <!-- 4. EXTRAS / FEES -->
             <section class="bg-[#F3E8FF] card-brutal rounded-3xl p-5">
                 <h2 class="display-font font-extrabold text-2xl mb-1 flex items-center gap-2">
-                    <span>✨</span> <span data-i18n="extrasTitle">الزيادة والخصم</span>
+                    <span>✨</span> <span data-i18n="extrasTitle">الرسوم والخصم</span>
                 </h2>
-                <p class="text-xs font-semibold text-gray-700 mb-4" data-i18n="extrasSub">الضريبة/الخدمة، رسوم التوصيل، أو لو في خصم سمح.</p>
+                <p class="text-xs font-semibold text-gray-700 mb-4" data-i18n="extrasSub">الخدمة والضريبة، التوصيل، أو أي خصم على الفاتورة.</p>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
                     <div class="bg-white border-2 border-black rounded-2xl p-3 shadow-brutal-sm">
                         <div class="flex items-center justify-between mb-1.5">
-                            <label class="text-[11px] font-extrabold" data-i18n="lblService">الضريبة/الخدمة</label>
+                            <label class="text-[11px] font-extrabold" data-i18n="lblService">الخدمة / الضريبة</label>
                             <button onclick="toggleServiceMode()" id="service-mode-btn" class="bg-[#F472B6] text-black border border-black rounded-md px-1.5 py-0.5 text-[10px] font-mono font-extrabold">%</button>
                         </div>
                         <input id="service-input" type="number" step="0.01" value="0" oninput="renderAll()" class="w-full font-mono font-extrabold text-lg border-b-2 border-black focus:outline-none bg-transparent">
                     </div>
 
                     <div class="bg-white border-2 border-black rounded-2xl p-3 shadow-brutal-sm">
-                        <label class="block text-[11px] font-extrabold mb-1.5" data-i18n="lblDelivery">التوصيل / الإكرامية</label>
+                        <label class="block text-[11px] font-extrabold mb-1.5" data-i18n="lblDelivery">التوصيل</label>
                         <input id="delivery-input" type="number" step="0.01" value="0" oninput="renderAll()" class="w-full font-mono font-extrabold text-lg border-b-2 border-black focus:outline-none bg-transparent">
                     </div>
 
@@ -338,37 +387,37 @@
 
                 <div class="bg-white border-2 border-black rounded-2xl p-2 flex flex-col sm:flex-row gap-2">
                     <button id="split-prop-btn" onclick="setSplitMode('proportional')" class="flex-1 py-2 px-3 rounded-xl font-bold text-xs border-2 border-black bg-[#CCFF00]" data-i18n="splitProp">
-                        ⚖️ بالنسبة (في الصميم / 14% لكل زول)
+                        ⚖️ تقسيم نسبي (مظبوط)
                     </button>
                     <button id="split-equal-btn" onclick="setSplitMode('equal')" class="flex-1 py-2 px-3 rounded-xl font-bold text-xs border-2 border-transparent hover:bg-gray-100" data-i18n="splitEqual">
-                        🤝 بالتساوي (قطية واحدة)
+                        🤝 بالتساوي على الجميع
                     </button>
                 </div>
             </section>
         </div>
 
-        <!-- RIGHT COLUMN: LIVE BREAKDOWN -->
+        <!-- RIGHT COLUMN: LIVE SUMMARY -->
         <div class="lg:col-span-5">
             <div class="lg:sticky lg:top-6 space-y-5">
                 <div class="bg-black text-white card-brutal shadow-brutal-lg rounded-3xl p-5">
                     <div class="flex items-center justify-between">
                         <div>
-                            <p class="font-mono text-xs text-[#CCFF00] font-bold uppercase tracking-widest" data-i18n="grandTotalLabel">الجُملة الكُلية</p>
+                            <p class="font-mono text-xs text-[#CCFF00] font-bold uppercase tracking-widest" data-i18n="grandTotalLabel">الحساب النهائي</p>
                             <p class="display-font font-extrabold text-4xl sm:text-5xl font-mono mt-1" id="grand-total-display">0.00</p>
                         </div>
-                        <span class="bg-[#F472B6] text-black border-2 border-white px-3 py-1 rounded-full font-extrabold text-xs" data-i18n="statusBadge">حقك محفوظ</span>
+                        <span class="bg-[#F472B6] text-black border-2 border-white px-3 py-1 rounded-full font-extrabold text-xs" data-i18n="statusBadge">مظبوط</span>
                     </div>
                     <div class="mt-4 pt-3 border-t border-white/20 flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono text-gray-300">
                         <span><span data-i18n="lblSubShort">المجموع</span>: <b class="text-white" id="summary-sub">0.00</b></span>
                         <span><span data-i18n="lblSvcShort">الخدمة</span>: <b class="text-[#FDE047]" id="summary-svc">0.00</b></span>
-                        <span><span data-i18n="lblDelShort">توصيل</span>: <b class="text-[#00F0FF]" id="summary-del">0.00</b></span>
-                        <span><span data-i18n="lblDiscShort">خصم</span>: <b class="text-[#CCFF00]" id="summary-disc">-0.00</b></span>
+                        <span><span data-i18n="lblDelShort">التوصيل</span>: <b class="text-[#00F0FF]" id="summary-del">0.00</b></span>
+                        <span><span data-i18n="lblDiscShort">الخصم</span>: <b class="text-[#CCFF00]" id="summary-disc">-0.00</b></span>
                     </div>
                 </div>
 
                 <div class="space-y-3">
                     <div class="flex items-center justify-between px-1">
-                        <h2 class="display-font font-extrabold text-xl" data-i18n="breakdownTitle">كُل زول عليهو كم...</h2>
+                        <h2 class="display-font font-extrabold text-xl" data-i18n="breakdownTitle">كل واحد عليه كم</h2>
                         <span class="text-[11px] font-mono font-bold bg-white border-2 border-black px-2 py-0.5 rounded-lg" data-i18n="liveTag">مباشر</span>
                     </div>
                     <div id="breakdown-list" class="space-y-3"></div>
@@ -376,10 +425,10 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <button onclick="openShareModal()" class="w-full btn-brutal bg-[#F472B6] text-black py-4 px-4 rounded-2xl display-font font-extrabold text-base flex items-center justify-center gap-2">
-                        <span>📲</span> <span data-i18n="btnShareAny">شير يا زول (أي تطبيق)</span>
+                        <span>📲</span> <span data-i18n="btnShareAny">شارك الحساب</span>
                     </button>
                     <button onclick="copyBreakdown()" class="w-full btn-brutal bg-[#CCFF00] text-black py-4 px-4 rounded-2xl display-font font-extrabold text-base flex items-center justify-center gap-2">
-                        <span>📋</span> <span data-i18n="btnCopy">نسخ للواتس / السناب</span>
+                        <span>📋</span> <span data-i18n="btnCopy">نسخ التفاصيل</span>
                     </button>
                 </div>
             </div>
@@ -387,180 +436,197 @@
     </main>
 
     <script>
+        const WORKER_URL = "https://receipt-scanner-v1.asmaain2026.workers.dev/"; // <-- PASTE YOUR CLOUDFLARE WORKER URL HERE
+
         const I18N = {
             ar: {
-                cornerTag: "الدفع بالتمام يا فردة",
-                badgeTop: "شغل نضيف • حقك محفوظ • OCR مستقل",
-                titleHtml: 'شير <span class="text-[#DB2777]">القروش</span>',
-                tagline: "قسمة الحِساب بالساهل — منو أكل شنو؟ صور الفاتورة وريح بالك يا زول.",
+                badgeTop: "تقسيم مظبوط • بدون لخبطة",
+                titleHtml: 'شير القروش <span class="text-[#DB2777]">SplitTheBag</span>',
+                tagline: "ارفع الفاتورة أو ضيف الأصناف، وحدد الفردي والمشترك بسهولة.",
                 langToggle: "English",
-                btnSample: "تجربة جاهزة",
                 btnReset: "مسح الكل",
-                squadTitle: "الشلة المعانا",
-                squadSub: "دوس على الاسم عشان تعدلو أو اختار ليك لون يمثل الزول.",
+                renameTitle: "تعديل الاسم واللون",
+                editItemTitle: "تعديل الصنف",
+                btnSaveEdit: "حفظ التعديل",
+                squadTitle: "الناس المعانا",
+                squadSub: "اضغط على الاسم لتعديله أو تغيير لونه.",
                 homiesLabel: "أفراد",
-                personPlaceholder: "اسم الزول أو الزولة (مثلاً: سارة، عمر)",
-                btnAddPerson: "+ أضف زول",
-                tabScan: "📸 صور الفاتورة (OCR)",
-                tabManual: "✍️ إضافة يدوية",
-                uploadTitle: "صور أو ارفع الفاتورة يا فردة",
-                uploadSub: "شغّال مباشرة في المتصفح (عربي + إنجليزي) بدون مفتاح API أو سيرفر!",
-                uploadBtn: "اختار صورة الفاتورة",
-                scanningTitle: "جاري قراءة الفاتورة...",
-                scanningSub: "براحة علينا، بنفرز ليك الأسعار والأصناف.",
-                receiptLocked: "الفاتورة وصلت 🔒",
-                rawOcrTitle: "📄 النص المستخرج من الفاتورة (للمراجعة أو النسخ)",
+                personPlaceholder: "اسم الشخص (مثلاً: سارة، عمر)",
+                btnAddPerson: "+ إضافة",
+                tabScan: "📸 ارفع الفاتورة",
+                tabPaste: "📋 لصق ذكي",
+                tabManual: "✍️ ضيف صنف",
+                uploadTitle: "ارفع صورة الفاتورة",
+                uploadSub: "الـ AI يفرز الأصناف من الخدمة والضريبة والتوصيل والخصم تلقائياً (عربي وإنجليزي).",
+                uploadBtn: "اختيار صورة",
+                workerMissingTitle: "رابط الخادم (WORKER_URL) ما اتضاف لسه",
+                workerMissingDesc: 'صاحب الموقع محتاج يلصق رابط الـ Cloudflare Worker في السطر الأول جوه WORKER_URL. حالياً تقدر تستخدم "لصق ذكي" أو تضيف الأصناف بيدك عادي.',
+                goToSmartPaste: "📋 افتح اللصق الذكي",
+                scanningTitle: "جاري تحليل الفاتورة...",
+                scanningSub: "بنفصل الأصناف عن الرسوم والضريبة.",
+                scanDoneTitle: "تم قراءة الفاتورة ✅",
+                receiptLocked: "الفاتورة مرفوعة",
                 btnRemove: "حذف",
-                lblItemName: "اسم الطلب",
+                pasteHelp: "الصق سطور الفاتورة هنا (كل سطر صنف وسعر). سطور الخدمة والضريبة والتوصيل والخصم بتروح لخاناتها تلقائي، والمجموع النهائي بيتم تجاهلو.",
+                pastePlaceholder: "وجبة تشيكن برجر - 165\nأصابع موزاريلا 60\nخدمة الصالة 79.80\nخصم 20",
+                btnParsePaste: "⚡ فرز وإضافة تلقائي",
+                lblItemName: "اسم الصنف",
                 itemPlaceholder: "مثلاً: بطاطس محمرة",
                 lblPrice: "السعر",
                 lblQty: "الكمية",
-                btnAddItem: "+ نزل الطلب في الفاتورة",
-                itemsTitle: "حِساب الونسة / الطلبات",
-                itemsSub: "دوس على الألوان عشان تحدد الطلب فردي ولا قطية (مشترك).",
+                btnAddItem: "+ ضيف الصنف",
+                itemsTitle: "الأصناف",
+                itemsSub: "اضغط على الألوان لتحديد الصنف فردي أو مشترك (قطية).",
                 lblSubShort: "المجموع",
                 lblSvcShort: "الخدمة",
-                lblDelShort: "توصيل",
-                lblDiscShort: "خصم",
-                extrasTitle: "الزيادة والخصم",
-                extrasSub: "الضريبة/الخدمة، رسوم التوصيل، أو لو في خصم سمح.",
-                lblService: "الضريبة/الخدمة",
-                lblDelivery: "التوصيل / الإكرامية",
+                lblDelShort: "التوصيل",
+                lblDiscShort: "الخصم",
+                extrasTitle: "الرسوم والخصم",
+                extrasSub: "الخدمة والضريبة، التوصيل، أو أي خصم على الفاتورة.",
+                lblService: "الخدمة / الضريبة",
+                lblDelivery: "التوصيل",
                 lblDiscount: "الخصم (-)",
-                splitProp: "⚖️ بالنسبة (في الصميم / 14% لكل زول)",
-                splitEqual: "🤝 بالتساوي (قطية واحدة)",
-                grandTotalLabel: "الجُملة الكُلية",
-                statusBadge: "حقك محفوظ",
-                breakdownTitle: "كُل زول عليهو كم...",
+                splitProp: "⚖️ تقسيم نسبي (مظبوط)",
+                splitEqual: "🤝 بالتساوي على الجميع",
+                grandTotalLabel: "الحساب النهائي",
+                statusBadge: "مظبوط",
+                breakdownTitle: "كل واحد عليه كم",
                 liveTag: "مباشر",
-                btnShareAny: "شير يا زول (أي تطبيق)",
-                btnCopy: "نسخ للواتس / السناب",
-                shareModalBadge: "شير يا زول",
-                shareModalTitle: "رسّل الحِساب للشلة",
-                shareModalSub: "اختار التطبيق أو انسخو للسناب طوالي.",
+                btnShareAny: "شارك الحساب",
+                btnCopy: "نسخ التفاصيل",
+                shareModalBadge: "شارك الحساب",
+                shareModalTitle: "أرسل التفاصيل للأصحاب",
+                shareModalSub: "اختر التطبيق أو انسخ النص مباشرة.",
                 shareWA: "واتساب",
                 shareSMS: "الرسائل (SMS)",
                 shareTG: "تليجرام",
                 shareSnap: "نسخ للسناب",
-                shareNative: "شير بأي تطبيق تاني",
+                shareNative: "مشاركة عبر أي تطبيق",
                 tagPersonal: "فردي",
-                tagShared: "قطية / مشترك",
+                tagShared: "قطية",
                 tagSharedShort: "قطية (الكل)",
-                btnSplitAll: "قطية بين الكل",
-                emptyItems: "يلا ابدأ! ارفع صورة الفاتورة أو ضيف الأصناف بيدك يا فردة.",
-                noOrdersYet: "الزول ده ما طلب حاجة لسه",
+                btnSplitAll: "قطية للكل",
+                emptyItems: "القائمة فاضية حالياً — ارفع صورة الفاتورة أو استخدم اللصق الذكي أو ضيف صنف.",
+                noOrdersYet: "ما طلب حاجة لسه",
                 ea: "للواحد",
-                totalWord: "المجموع",
+                totalWord: "الإجمالي",
                 flatLabel: "ثابت",
-                toastCopied: "كلام سمح! اتنسخت للواتس والسناب.",
-                toastCopyFail: "ما قدرت أنسخ، جرب تاني يا فردة!",
-                toastSample: "أبشر! نزلنا فاتورة نور الشهباء.",
-                toastReset: "مسحنا الكل، جاهزين لطلبية جديدة.",
-                toastNeedOne: "لازم يكون في زول واحد على الأقل يا فردة!",
-                toastInvalidItem: "أكتب اسم الطلب وسعرو مظبوط يا زول!",
-                toastExtracted: (n) => `شغل نضيف! طلعنا ${n} طلبات من الفاتورة.`,
-                toastNoItemsFound: "قرينا الصورة بس ما لقينا أسعار واضحة، راجع النص بالأسفل!",
-                toastOcrMissing: "مكتبة القراءة (Tesseract.js) ما اتحملت، اتأكد من الإنترنت!",
-                toastScanFail: "ما قدرت أقرا الصورة، جرب صورة أوضح أو أضف يدوي يا زول.",
-                receiptHeader: "🧾 *شير القروش — حِساب الونسة* 🧾",
-                receiptTotal: "💰 *الجُملة الكُلية:*",
-                receiptModeLabel: "طريقة القسمة:",
-                receiptModeProp: "بالنسبة (في الصميم / عادل)",
-                receiptModeEqual: "بالتساوي (قطية واحدة)",
+                toastCopied: "تمام، اتنسخ بنجاح.",
+                toastCopyFail: "ما قدرنا ننسخ، جرب تاني.",
+                toastSample: "نزلنا فاتورة تجريبية.",
+                toastReset: "مسحنا الكل، جاهزين لحساب جديد.",
+                toastNeedOne: "لازم يكون في شخص واحد على الأقل.",
+                toastInvalidItem: "أكتب اسم الصنف والسعر بشكل صحيح.",
+                toastWorkerMissing: "لسه ما اتضاف رابط WORKER_URL — استخدم اللصق الذكي أو الإضافة اليدوية حالياً.",
+                toastScanFail: "ما قدرنا نقرا الفاتورة، اتأكد من الرابط أو وضوح الصورة.",
+                toastPasteEmpty: "الصق سطور الفاتورة أولاً.",
+                toastPasteDone: (n) => `تمام! ضفنا ${n} أصناف وحدّثنا الرسوم تلقائي.`,
+                scanSummaryFmt: (n, svc, del, disc) => `تمت إضافة ${n} أصناف • الخدمة/الضريبة: ${svc} • التوصيل: ${del} • الخصم: ${disc}`,
+                scanCompareFmt: (calc, printed) => printed > 0 ? `المحسوب: ${calc} | المطبوع بالفاتورة: ${printed}` : `المحسوب: ${calc}`,
+                receiptHeader: "🧾 *قطية — تفاصيل الحساب* 🧾",
+                receiptTotal: "💰 *الحساب النهائي:*",
+                receiptModeLabel: "طريقة التقسيم:",
+                receiptModeProp: "نسبي (مظبوط)",
+                receiptModeEqual: "بالتساوي",
                 defaultNames: { yellow: "أصفر", pink: "وردي", purple: "موف", cyan: "سماوي", lime: "ليموني", orange: "برتقالي" },
                 sampleItems: [
-                    "وجبة تشيكن برجر",
-                    "4 أصابع موزاريلا",
-                    "كفتة فراخ وجبة سوري",
-                    "فراخ مشوية ربع صدر"
-                ]
+                receiptHeader: "🧾 *شير القروش — تفاصيل الحساب* 🧾",
+                receiptTotal: "💰 *الحساب النهائي:*",
+                receiptModeLabel: "طريقة التقسيم:",
+                receiptModeProp: "نسبي (مظبوط)",
+                receiptModeEqual: "بالتساوي",
+                defaultNames: { yellow: "أصفر", pink: "وردي", purple: "موف", cyan: "سماوي", lime: "ليموني", orange: "برتقالي" }
             },
             en: {
-                cornerTag: "No Cap Splitter",
-                badgeTop: "FAIR AF • RUN IT BACK • OFFLINE OCR",
+                badgeTop: "Fair Split • Zero Drama",
                 titleHtml: 'SplitThe<span class="text-[#DB2777]">Bag</span>',
-                tagline: "Who ate what? Drop the receipt & settle the tab in seconds, bestie.",
+                tagline: "Upload a receipt or add items, and split personal vs. shared effortlessly.",
                 langToggle: "عربي سوداني",
-                btnSample: "Load Sample",
                 btnReset: "Reset",
-                squadTitle: "Squad Up",
-                squadSub: "Tap a name to rename or pick a vibe color.",
-                homiesLabel: "HOMIES",
-                personPlaceholder: "Friend's name (e.g. Sarah, Omar)",
+                renameTitle: "Edit Name & Color",
+                editItemTitle: "Edit Item",
+                btnSaveEdit: "Save Changes",
+                squadTitle: "People",
+                squadSub: "Tap a name to rename or change its color.",
+                homiesLabel: "PEOPLE",
+                personPlaceholder: "Name (e.g. Sarah, Omar)",
                 btnAddPerson: "+ Add",
-                tabScan: "📸 Scan Receipt (OCR)",
-                tabManual: "✍️ Manual Entry",
-                uploadTitle: "Snap or upload your receipt",
-                uploadSub: "Runs right in your browser (Arabic + English) — zero API keys or backend!",
-                uploadBtn: "Choose Receipt Photo",
-                scanningTitle: "Scanning receipt...",
-                scanningSub: "Hold tight bestie, reading the bill.",
-                receiptLocked: "Receipt locked in 🔒",
-                rawOcrTitle: "📄 Raw Extracted OCR Text (Check or Copy)",
+                tabScan: "📸 Scan Receipt",
+                tabPaste: "📋 Smart Paste",
+                tabManual: "✍️ Add Item",
+                uploadTitle: "Upload Receipt Photo",
+                uploadSub: "AI separates menu items from service, tax, delivery, and discounts automatically.",
+                uploadBtn: "Choose Photo",
+                workerMissingTitle: "WORKER_URL is not configured yet",
+                workerMissingDesc: 'The site owner needs to paste their Cloudflare Worker URL into WORKER_URL at the top of the script. In the meantime, use Smart Paste or add items manually.',
+                goToSmartPaste: "📋 Open Smart Paste",
+                scanningTitle: "Analyzing receipt...",
+                scanningSub: "Separating items from fees and tax.",
+                scanDoneTitle: "Receipt Scanned ✅",
+                receiptLocked: "Receipt uploaded",
                 btnRemove: "Remove",
+                pasteHelp: "Paste receipt lines (one item + price per line). Service, tax, delivery, and discount lines auto-route to fees; totals are ignored.",
+                pastePlaceholder: "Chicken Burger Meal - 165\nMozzarella Sticks 60\nService Charge 79.80\nDiscount 20",
+                btnParsePaste: "⚡ Auto-Parse & Add",
                 lblItemName: "Item Name",
                 itemPlaceholder: "e.g. Loaded Fries",
                 lblPrice: "Price",
                 lblQty: "Qty",
-                btnAddItem: "+ Toss It In",
-                itemsTitle: "The Damage",
-                itemsSub: "Tap color badges to mark Personal or Shared.",
+                btnAddItem: "+ Add Item",
+                itemsTitle: "Items",
+                itemsSub: "Tap color badges to toggle Personal vs. Shared.",
                 lblSubShort: "Sub",
                 lblSvcShort: "Svc/Tax",
                 lblDelShort: "Deliv",
                 lblDiscShort: "Disc",
-                extrasTitle: "Vibe Check: Extras",
-                extrasSub: "Tax, service charge, delivery fee, or discounts.",
+                extrasTitle: "Fees & Discount",
+                extrasSub: "Service/tax, delivery fee, or discounts on the bill.",
                 lblService: "Service / Tax",
-                lblDelivery: "Delivery / Tip",
+                lblDelivery: "Delivery",
                 lblDiscount: "Discount (-)",
-                splitProp: "⚖️ Proportional (Fair AF)",
+                splitProp: "⚖️ Fair / Proportional",
                 splitEqual: "🤝 Equal Split",
-                grandTotalLabel: "Grand Total",
-                statusBadge: "No Cap",
-                breakdownTitle: "No Cap, You Owe...",
+                grandTotalLabel: "Final Total",
+                statusBadge: "Balanced",
+                breakdownTitle: "Who Owes What",
                 liveTag: "LIVE",
-                btnShareAny: "Share Breakdown",
-                btnCopy: "Copy for Snap / GC",
-                shareModalBadge: "SEND IT",
-                shareModalTitle: "Drop the Tab in the GC",
-                shareModalSub: "Pick your app or copy straight for Snapchat.",
+                btnShareAny: "Share",
+                btnCopy: "Copy Breakdown",
+                shareModalBadge: "SHARE",
+                shareModalTitle: "Send the Breakdown",
+                shareModalSub: "Pick an app or copy directly to your clipboard.",
                 shareWA: "WhatsApp",
                 shareSMS: "Messages (SMS)",
                 shareTG: "Telegram",
                 shareSnap: "Copy for Snap",
-                shareNative: "Open Share Sheet",
+                shareNative: "Share via Any App",
                 tagPersonal: "Personal",
                 tagShared: "Shared",
                 tagSharedShort: "Shared (All)",
                 btnSplitAll: "Split All",
-                emptyItems: "Fresh start! Upload a receipt or add items below.",
-                noOrdersYet: "Nothing ordered yet",
+                emptyItems: "Fresh start! Upload a receipt, use Smart Paste, or add items manually.",
+                noOrdersYet: "No items yet",
                 ea: "ea",
                 totalWord: "Total",
                 flatLabel: "FLAT",
-                toastCopied: "Copied! Flex it in the GC.",
-                toastCopyFail: "Copy failed, try again!",
-                toastSample: "Loaded Noor Al Shahba sample receipt!",
-                toastReset: "Fresh slate. Who's ordering?",
-                toastNeedOne: "Need at least 1 homie!",
-                toastInvalidItem: "Enter a valid item & price bestie!",
-                toastExtracted: (n) => `Bag scanned! Found ${n} items.`,
-                toastNoItemsFound: "Read the photo, but no clear prices matched — check raw text below!",
-                toastOcrMissing: "Tesseract.js failed to load. Check your internet connection!",
-                toastScanFail: "Couldn't read receipt. Try a clearer photo or add manually!",
+                toastCopied: "Copied to clipboard!",
+                toastCopyFail: "Copy failed, try again.",
+                toastSample: "Sample receipt loaded.",
+                toastReset: "Cleared everything. Fresh start!",
+                toastNeedOne: "Need at least 1 person!",
+                toastInvalidItem: "Enter a valid item name and price.",
+                toastWorkerMissing: "Paste your Cloudflare Worker URL into WORKER_URL — use Smart Paste or manual entry for now.",
+                toastScanFail: "Couldn't read the receipt. Check the Worker URL or image clarity.",
+                toastPasteEmpty: "Paste some receipt lines first.",
+                toastPasteDone: (n) => `Done! Added ${n} items and routed fees.`,
+                scanSummaryFmt: (n, svc, del, disc) => `Added ${n} items • Service/Tax: ${svc} • Delivery: ${del} • Discount: ${disc}`,
+                scanCompareFmt: (calc, printed) => printed > 0 ? `Calculated: ${calc} | Receipt Total: ${printed}` : `Calculated: ${calc}`,
                 receiptHeader: "🧾 *SplitTheBag Breakdown* 🧾",
-                receiptTotal: "💰 *Grand Total:*",
+                receiptTotal: "💰 *Final Total:*",
                 receiptModeLabel: "Split mode:",
-                receiptModeProp: "Proportional (Fair AF)",
+                receiptModeProp: "Proportional (Fair)",
                 receiptModeEqual: "Equal Split",
-                defaultNames: { yellow: "Yellow", pink: "Pink", purple: "Purple", cyan: "Cyan", lime: "Lime", orange: "Orange" },
-                sampleItems: [
-                    "Chicken Burger Meal",
-                    "4 Mozzarella Sticks",
-                    "Chicken Kofta Syrian Meal",
-                    "Grilled Chicken Quarter Breast"
-                ]
+                defaultNames: { yellow: "Yellow", pink: "Pink", purple: "Purple", cyan: "Cyan", lime: "Lime", orange: "Orange" }
             }
         };
 
@@ -577,29 +643,96 @@
             lang: 'ar',
             people: [],
             items: [],
-            serviceMode: 'percent',
+            serviceMode: 'flat',
             splitMode: 'proportional',
             manualMode: 'personal',
+            editingPersonId: null,
+            editingPersonColorId: 'yellow',
+            editingItemId: null,
         };
 
         function t() { return I18N[state.lang]; }
         function getColorObj(id) { return COLOR_PALETTE.find(c => c.id === id) || COLOR_PALETTE[0]; }
 
-        function showToast(msg, icon = '🔥') {
+        function showToast(msg, icon = '✅') {
             const toast = document.getElementById('toast');
             document.getElementById('toast-msg').textContent = msg;
             document.getElementById('toast-icon').textContent = icon;
             toast.classList.remove('hidden');
             clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
+            window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3600);
         }
 
         function celebrate() {
             if (typeof confetti === 'function') {
-                confetti({ particleCount: 75, spread: 65, origin: { y: 0.7 } });
+                confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
             }
         }
 
+        // --- Rename Person Modal ---
+        function openRenameModal(personId) {
+            const p = state.people.find(x => x.id === personId);
+            if (!p) return;
+            state.editingPersonId = personId;
+            state.editingPersonColorId = p.colorId;
+            document.getElementById('rename-input').value = p.name;
+            renderRenameColorPicker();
+            document.getElementById('rename-modal').classList.remove('hidden');
+        }
+        function renderRenameColorPicker() {
+            document.getElementById('rename-color-picker').innerHTML = COLOR_PALETTE.map(c => {
+                const selected = c.id === state.editingPersonColorId;
+                return `<button type="button" onclick="selectEditColor('${c.id}')" class="w-9 h-9 rounded-full border-[3px] border-black flex items-center justify-center text-sm ${selected ? 'ring-2 ring-black ring-offset-2 scale-110' : 'opacity-75'}" style="background-color:${c.hex}">${c.emoji}</button>`;
+            }).join('');
+        }
+        function selectEditColor(colorId) {
+            state.editingPersonColorId = colorId;
+            renderRenameColorPicker();
+        }
+        function savePersonEdit() {
+            const p = state.people.find(x => x.id === state.editingPersonId);
+            const nextName = document.getElementById('rename-input').value.trim();
+            if (p && nextName) {
+                p.name = nextName;
+                p.colorId = state.editingPersonColorId;
+                renderAll();
+            }
+            closeRenameModal();
+        }
+        function closeRenameModal() {
+            document.getElementById('rename-modal').classList.add('hidden');
+            state.editingPersonId = null;
+        }
+
+        // --- Edit Item Modal ---
+        function openEditItemModal(itemId) {
+            const it = state.items.find(x => x.id === itemId);
+            if (!it) return;
+            state.editingItemId = itemId;
+            document.getElementById('edit-item-name').value = it.name;
+            document.getElementById('edit-item-price').value = it.price;
+            document.getElementById('edit-item-qty').value = it.qty;
+            document.getElementById('edit-item-modal').classList.remove('hidden');
+        }
+        function saveItemEdit() {
+            const it = state.items.find(x => x.id === state.editingItemId);
+            const name = document.getElementById('edit-item-name').value.trim();
+            const price = parseFloat(document.getElementById('edit-item-price').value);
+            const qty = Math.max(1, parseInt(document.getElementById('edit-item-qty').value, 10) || 1);
+            if (it && name && !isNaN(price) && price >= 0) {
+                it.name = name;
+                it.price = price;
+                it.qty = qty;
+                renderAll();
+            }
+            closeEditItemModal();
+        }
+        function closeEditItemModal() {
+            document.getElementById('edit-item-modal').classList.add('hidden');
+            state.editingItemId = null;
+        }
+
+        // --- Language ---
         function toggleLanguage() {
             const prev = state.lang;
             state.lang = prev === 'ar' ? 'en' : 'ar';
@@ -608,13 +741,6 @@
             const nextDef = I18N[state.lang].defaultNames;
             state.people.forEach(p => {
                 if (p.name === prevDef[p.colorId]) p.name = nextDef[p.colorId];
-            });
-
-            const prevSamples = I18N[prev].sampleItems;
-            const nextSamples = I18N[state.lang].sampleItems;
-            state.items.forEach(it => {
-                const idx = prevSamples.indexOf(it.name);
-                if (idx !== -1) it.name = nextSamples[idx];
             });
 
             applyLanguage();
@@ -671,17 +797,16 @@
         }
 
         function switchAddTab(tab) {
-            const isScan = tab === 'scan';
-            document.getElementById('panel-scan').classList.toggle('hidden', !isScan);
-            document.getElementById('panel-manual').classList.toggle('hidden', isScan);
-            document.getElementById('tab-scan').className = isScan
-                ? 'flex-1 py-2.5 px-3 rounded-xl display-font font-extrabold text-sm border-2 border-black bg-[#F472B6] text-black shadow-brutal-sm'
-                : 'flex-1 py-2.5 px-3 rounded-xl display-font font-extrabold text-sm border-2 border-transparent hover:bg-white/70';
-            document.getElementById('tab-manual').className = !isScan
-                ? 'flex-1 py-2.5 px-3 rounded-xl display-font font-extrabold text-sm border-2 border-black bg-[#F472B6] text-black shadow-brutal-sm'
-                : 'flex-1 py-2.5 px-3 rounded-xl display-font font-extrabold text-sm border-2 border-transparent hover:bg-white/70';
+            ['scan', 'paste', 'manual'].forEach(name => {
+                const active = tab === name;
+                document.getElementById('panel-' + name).classList.toggle('hidden', !active);
+                document.getElementById('tab-' + name).className = active
+                    ? 'py-2.5 px-2 rounded-xl display-font font-extrabold text-xs sm:text-sm border-2 border-black bg-[#F472B6] text-black shadow-brutal-sm'
+                    : 'py-2.5 px-2 rounded-xl display-font font-extrabold text-xs sm:text-sm border-2 border-transparent hover:bg-white/70';
+            });
         }
 
+        // --- People Actions ---
         function addPerson() {
             const input = document.getElementById('new-person-name');
             const colorId = document.getElementById('new-person-color').value;
@@ -689,22 +814,12 @@
             state.people.push({ id: 'p_' + Date.now(), name, colorId });
             input.value = '';
             renderAll();
-            showToast(state.lang === 'ar' ? `أبشر! ${name} دخل الشلة.` : `${name} joined the squad!`, getColorObj(colorId).emoji);
-        }
-
-        function renamePerson(personId) {
-            const p = state.people.find(x => x.id === personId);
-            if (!p) return;
-            const next = prompt(state.lang === 'ar' ? 'اكتب الاسم الجديد:' : 'Enter new name:', p.name);
-            if (next && next.trim()) {
-                p.name = next.trim();
-                renderAll();
-            }
+            showToast(state.lang === 'ar' ? `تمت إضافة ${name}.` : `Added ${name}.`, getColorObj(colorId).emoji);
         }
 
         function removePerson(personId) {
             if (state.people.length <= 1) {
-                showToast(t().toastNeedOne, '😅');
+                showToast(t().toastNeedOne, '⚠️');
                 return;
             }
             state.people = state.people.filter(p => p.id !== personId);
@@ -715,6 +830,7 @@
             renderAll();
         }
 
+        // --- Items Actions ---
         function addManualItem() {
             const nameEl = document.getElementById('item-name');
             const priceEl = document.getElementById('item-price');
@@ -738,7 +854,7 @@
             priceEl.value = '';
             qtyEl.value = '1';
             renderAll();
-            showToast(state.lang === 'ar' ? `نزلنا ${name} في الحِساب!` : `Added ${name}!`, '🍽️');
+            showToast(state.lang === 'ar' ? `أضفنا ${name}.` : `Added ${name}.`, '🍽️');
         }
 
         function removeItem(itemId) {
@@ -783,34 +899,13 @@
             renderAll();
         }
 
-        function loadSampleOrder(silent) {
-            const dict = t();
-            state.people = [
-                { id: 'p1', name: dict.defaultNames.yellow, colorId: 'yellow' },
-                { id: 'p2', name: dict.defaultNames.pink,   colorId: 'pink' },
-                { id: 'p3', name: dict.defaultNames.purple, colorId: 'purple' },
-            ];
-            state.items = [
-                { id: 's1', name: dict.sampleItems[0], price: 165.00, qty: 1, assignedTo: ['p1'] },
-                { id: 's2', name: dict.sampleItems[1], price: 60.00,  qty: 1, assignedTo: ['p1'] },
-                { id: 's3', name: dict.sampleItems[2], price: 180.00, qty: 1, assignedTo: ['p2'] },
-                { id: 's4', name: dict.sampleItems[3], price: 165.00, qty: 1, assignedTo: ['p3'] },
-            ];
-            state.serviceMode = 'percent';
-            state.splitMode = 'proportional';
-            document.getElementById('service-mode-btn').textContent = '%';
-            document.getElementById('service-input').value = 14;
-            document.getElementById('delivery-input').value = 0;
-            document.getElementById('discount-input').value = 0;
-            setSplitMode('proportional');
-            if (!silent) showToast(dict.toastSample, '🍟');
-        }
-
         function clearAll() {
             state.items = [];
             document.getElementById('service-input').value = 0;
             document.getElementById('delivery-input').value = 0;
             document.getElementById('discount-input').value = 0;
+            document.getElementById('scan-summary-banner').classList.add('hidden');
+            document.getElementById('worker-missing-banner').classList.add('hidden');
             clearReceiptPreview();
             renderAll();
             showToast(t().toastReset, '✨');
@@ -818,108 +913,96 @@
 
         function clearReceiptPreview() {
             document.getElementById('receipt-preview-box').classList.add('hidden');
-            document.getElementById('raw-ocr-box').classList.add('hidden');
-            document.getElementById('raw-ocr-text').value = '';
             document.getElementById('receipt-upload').value = '';
         }
 
-        // Parse OCR text lines into likely item {name, price} pairs
-        function parseReceiptText(rawText) {
-            const skipRegex = /(الإجمالي|الاجمالي|الصافي|الصافى|الخصم|الخدمة|خدمة الصالة|الضريبة|المجموع|الترابيزة|الويتر|عدد الافراد|فاتورة|شكر|total|subtotal|tax|vat|service|discount|cash|change|date|time|table|waiter|invoice|receipt)/i;
-            const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-            const parsed = [];
-
-            lines.forEach(line => {
-                if (skipRegex.test(line)) return;
-                // Find decimal prices (e.g. 165.00) or standalone integers >= 10
-                const priceMatches = line.match(/(\d{1,5}[.,]\d{2})|(\b\d{2,5}\b)/g);
-                if (!priceMatches) return;
-
-                // Ignore date/time-like lines such as 28/12/2026 or 02:34
-                if (/\d{2}[\/\-]\d{2}[\/\-]\d{2,4}/.test(line) || /\d{2}:\d{2}/.test(line)) return;
-
-                const rawPrice = priceMatches[priceMatches.length - 1].replace(',', '.');
-                const price = parseFloat(rawPrice);
-                if (isNaN(price) || price < 10 || price > 50000) return;
-
-                // Strip numbers/currency symbols to isolate item name
-                let name = line
-                    .replace(/(\d{1,5}[.,]\d{2})/g, ' ')
-                    .replace(/\b\d{1,5}\b/g, ' ')
-                    .replace(/(EGP|SDG|SAR|AED|USD|LE|ج\.?م\.?|جنيه)/gi, ' ')
-                    .replace(/[|_=*~`•:]+/g, ' ')
-                    .replace(/\s{2,}/g, ' ')
-                    .trim();
-
-                if (name.length < 2) return;
-                parsed.push({ name, price, qty: 1 });
-            });
-
-            return parsed;
-        }
-
-        // Client-side Tesseract.js OCR handler (Arabic + English, no API key required)
+        // --- Cloudflare Worker Receipt Scanner ---
         async function handleReceiptUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
 
-            if (typeof Tesseract === 'undefined') {
-                showToast(t().toastOcrMissing, '⚠️');
+            if (!WORKER_URL || !WORKER_URL.trim()) {
+                event.target.value = '';
+                document.getElementById('worker-missing-banner').classList.remove('hidden');
+                showToast(t().toastWorkerMissing, '⚙️');
                 return;
             }
+
+            document.getElementById('worker-missing-banner').classList.add('hidden');
 
             const reader = new FileReader();
             reader.onload = async function(e) {
                 const dataUrl = e.target.result;
+                const imageBase64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+                const mimeType = file.type || 'image/jpeg';
+
                 document.getElementById('receipt-preview-img').src = dataUrl;
                 document.getElementById('receipt-preview-box').classList.remove('hidden');
                 document.getElementById('scan-loading').classList.remove('hidden');
-                document.getElementById('scan-progress-bar').style.width = '5%';
-                document.getElementById('scan-percent').textContent = '5%';
+                document.getElementById('scan-summary-banner').classList.add('hidden');
 
                 try {
-                    const result = await Tesseract.recognize(dataUrl, 'ara+eng', {
-                        logger: m => {
-                            if (typeof m.progress === 'number') {
-                                const pct = Math.max(5, Math.min(100, Math.round(m.progress * 100)));
-                                document.getElementById('scan-progress-bar').style.width = pct + '%';
-                                document.getElementById('scan-percent').textContent = pct + '%';
-                            }
-                            if (m.status) {
-                                document.getElementById('scan-status-detail').textContent = m.status;
-                            }
+                    const response = await fetch(WORKER_URL.trim(), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ imageBase64, mimeType })
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+
+                    const parsed = await response.json();
+                    const itemsArr = Array.isArray(parsed.items) ? parsed.items : [];
+                    const serviceAndTax = Number(parsed.serviceAndTax) || 0;
+                    const delivery = Number(parsed.delivery) || 0;
+                    const discount = Math.abs(Number(parsed.discount) || 0);
+                    const detectedTotal = Number(parsed.detectedTotal) || 0;
+
+                    const defaultOwner = state.people.length ? [state.people[0].id] : [];
+                    let addedCount = 0;
+
+                    itemsArr.forEach((it, idx) => {
+                        const price = Number(it.price);
+                        const name = (it.name || '').toString().trim();
+                        if (name && !isNaN(price) && price > 0) {
+                            state.items.push({
+                                id: 'ai_' + Date.now() + '_' + idx,
+                                name,
+                                price,
+                                qty: 1,
+                                assignedTo: [...defaultOwner]
+                            });
+                            addedCount++;
                         }
                     });
 
-                    const rawText = (result && result.data && result.data.text) ? result.data.text.trim() : '';
-                    document.getElementById('raw-ocr-text').value = rawText;
-                    document.getElementById('raw-ocr-box').classList.remove('hidden');
+                    state.serviceMode = 'flat';
+                    document.getElementById('service-mode-btn').textContent = t().flatLabel;
+                    document.getElementById('service-input').value = serviceAndTax.toFixed(2);
+                    document.getElementById('delivery-input').value = delivery.toFixed(2);
+                    document.getElementById('discount-input').value = discount.toFixed(2);
 
-                    const extracted = parseReceiptText(rawText);
-                    if (extracted.length > 0) {
-                        const defaultOwner = state.people.length ? [state.people[0].id] : [];
-                        extracted.forEach((it, idx) => {
-                            state.items.push({
-                                id: 'ocr_' + Date.now() + '_' + idx,
-                                name: it.name,
-                                price: it.price,
-                                qty: it.qty,
-                                assignedTo: [...defaultOwner]
-                            });
-                        });
-                        document.getElementById('receipt-status-text').textContent = t().toastExtracted(extracted.length);
-                        renderAll();
-                        celebrate();
-                        showToast(t().toastExtracted(extracted.length), '📸');
-                    } else {
-                        document.getElementById('receipt-status-text').textContent = t().toastNoItemsFound;
-                        document.getElementById('raw-ocr-box').open = true;
-                        showToast(t().toastNoItemsFound, '🔍');
-                    }
+                    renderAll();
+                    const calcTotals = calculateTotals();
+
+                    document.getElementById('scan-summary-text').textContent = t().scanSummaryFmt(
+                        addedCount,
+                        serviceAndTax.toFixed(2),
+                        delivery.toFixed(2),
+                        discount.toFixed(2)
+                    );
+                    document.getElementById('scan-compare-text').textContent = t().scanCompareFmt(
+                        calcTotals.grandTotal.toFixed(2),
+                        detectedTotal.toFixed(2)
+                    );
+                    document.getElementById('scan-summary-banner').classList.remove('hidden');
+                    document.getElementById('receipt-status-text').textContent = t().scanDoneTitle;
+                    celebrate();
                 } catch (err) {
-                    console.error('OCR Error:', err);
+                    console.error('Receipt Scan Error:', err);
                     document.getElementById('receipt-status-text').textContent = t().toastScanFail;
-                    showToast(t().toastScanFail, '😵');
+                    showToast(t().toastScanFail, '⚠️');
                 } finally {
                     document.getElementById('scan-loading').classList.add('hidden');
                 }
@@ -927,6 +1010,77 @@
             reader.readAsDataURL(file);
         }
 
+        // --- Smart Paste Fallback ---
+        function parseSmartPaste() {
+            const raw = document.getElementById('smart-paste-input').value.trim();
+            if (!raw) {
+                showToast(t().toastPasteEmpty, '⚠️');
+                return;
+            }
+
+            const serviceRegex = /(خدمة|خدمه|ضريبة|ضريبه|service|tax|vat)/i;
+            const deliveryRegex = /(توصيل|دليفري|delivery)/i;
+            const discountRegex = /(خصم|discount|coupon)/i;
+            const totalIgnoreRegex = /(الصافي|الصافى|الإجمالي|الاجمالي|المجموع|subtotal|grand total|total)/i;
+
+            const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            let addedItems = 0;
+            let svcSum = 0;
+            let delSum = 0;
+            let discSum = 0;
+            const defaultOwner = state.people.length ? [state.people[0].id] : [];
+
+            lines.forEach((line, idx) => {
+                const match = line.match(/(-?\d+(?:[.,]\d{1,2})?)(?!.*\d)/);
+                if (!match) return;
+                const price = Math.abs(parseFloat(match[1].replace(',', '.')));
+                if (isNaN(price) || price <= 0) return;
+
+                if (serviceRegex.test(line)) { svcSum += price; return; }
+                if (deliveryRegex.test(line)) { delSum += price; return; }
+                if (discountRegex.test(line)) { discSum += price; return; }
+                if (totalIgnoreRegex.test(line)) { return; }
+
+                const name = line
+                    .replace(match[0], '')
+                    .replace(/[-–—:|]/g, ' ')
+                    .replace(/(EGP|SDG|SAR|AED|USD|LE|ج\.?م\.?|جنيه)/gi, ' ')
+                    .replace(/\s{2,}/g, ' ')
+                    .trim();
+
+                if (name.length > 0) {
+                    state.items.push({
+                        id: 'paste_' + Date.now() + '_' + idx,
+                        name,
+                        price,
+                        qty: 1,
+                        assignedTo: [...defaultOwner]
+                    });
+                    addedItems++;
+                }
+            });
+
+            if (svcSum > 0) {
+                state.serviceMode = 'flat';
+                document.getElementById('service-mode-btn').textContent = t().flatLabel;
+                const prev = parseFloat(document.getElementById('service-input').value) || 0;
+                document.getElementById('service-input').value = (prev + svcSum).toFixed(2);
+            }
+            if (delSum > 0) {
+                const prev = parseFloat(document.getElementById('delivery-input').value) || 0;
+                document.getElementById('delivery-input').value = (prev + delSum).toFixed(2);
+            }
+            if (discSum > 0) {
+                const prev = parseFloat(document.getElementById('discount-input').value) || 0;
+                document.getElementById('discount-input').value = (prev + discSum).toFixed(2);
+            }
+
+            document.getElementById('smart-paste-input').value = '';
+            renderAll();
+            showToast(t().toastPasteDone(addedItems), '⚡');
+        }
+
+        // --- Calculations & Rendering ---
         function calculateTotals() {
             const subtotal = state.items.reduce((sum, i) => sum + (i.price * i.qty), 0);
             const svcVal = parseFloat(document.getElementById('service-input').value) || 0;
@@ -986,7 +1140,7 @@
                 return `
                     <div class="inline-flex items-center gap-2 border-[3px] border-black shadow-brutal-sm rounded-full ps-3 pe-1.5 py-1.5 font-extrabold text-sm"
                          style="background-color:${c.hex}; color:${c.text};">
-                        <button onclick="renamePerson('${p.id}')" class="flex items-center gap-1 hover:underline">
+                        <button onclick="openRenameModal('${p.id}')" class="flex items-center gap-1 hover:underline">
                             <span>${c.emoji}</span>
                             <span>${p.name}</span>
                         </button>
@@ -1042,7 +1196,10 @@
                                         ${item.price.toFixed(2)} ${dict.ea} • ${dict.totalWord}: <span class="text-black font-extrabold">${totalItemPrice}</span>
                                     </p>
                                 </div>
-                                <button onclick="removeItem('${item.id}')" class="w-7 h-7 rounded-xl border-2 border-black bg-white hover:bg-red-100 flex items-center justify-center text-xs font-bold shrink-0">✕</button>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button onclick="openEditItemModal('${item.id}')" class="w-7 h-7 rounded-xl border-2 border-black bg-white hover:bg-[#FDE047] flex items-center justify-center text-xs font-bold" title="Edit">✎</button>
+                                    <button onclick="removeItem('${item.id}')" class="w-7 h-7 rounded-xl border-2 border-black bg-white hover:bg-red-100 flex items-center justify-center text-xs font-bold" title="Delete">✕</button>
+                                </div>
                             </div>
                             <div class="mt-3 flex flex-wrap items-center gap-1.5">
                                 ${buttons}
@@ -1094,6 +1251,7 @@
             }).join('');
         }
 
+        // --- Share & Copy ---
         function buildShareText() {
             const dict = t();
             const data = calculateTotals();
@@ -1147,14 +1305,15 @@
             textarea.select();
             try {
                 document.execCommand('copy');
-                showToast(t().toastCopied, '💅');
+                showToast(t().toastCopied, '📋');
                 celebrate();
             } catch (e) {
-                showToast(t().toastCopyFail, '😬');
+                showToast(t().toastCopyFail, '⚠️');
             }
             document.body.removeChild(textarea);
         }
 
+        // --- Boot Fresh ---
         document.addEventListener('DOMContentLoaded', () => {
             const dict = t();
             state.people = [
@@ -1162,7 +1321,7 @@
                 { id: 'p2', name: dict.defaultNames.pink,   colorId: 'pink' },
             ];
             state.items = [];
-            state.serviceMode = 'percent';
+            state.serviceMode = 'flat';
             state.splitMode = 'proportional';
             applyLanguage();
             populateColorSelect();
