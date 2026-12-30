@@ -950,13 +950,13 @@
                 document.getElementById('scan-summary-banner').classList.add('hidden');
 
                 const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 30000);
+                const timeoutId = setTimeout(() => controller.abort(), 60000);
 
                 // Helper to send via XMLHttpRequest when sandboxed blob fetch throws TypeError
                 const postJsonViaXhr = (url, payload) => new Promise((resolve, reject) => {
                     const xhr = new XMLHttpRequest();
                     xhr.open('POST', url, true);
-                    xhr.timeout = 30000;
+                    xhr.timeout = 60000;
                     xhr.setRequestHeader('Content-Type', 'application/json');
                     xhr.onload = () => {
                         if (xhr.status >= 200 && xhr.status < 300) {
@@ -1076,7 +1076,7 @@
                     const isAbort = err && err.name === 'AbortError';
                     const isNetworkError = !isAbort && (err instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(err && err.message ? err.message : ''));
                     const reason = isAbort
-                        ? (state.lang === 'ar' ? 'انتهت مهلة قراءة الفاتورة (30 ثانية).' : 'Receipt scan timed out (30s).')
+                        ? (state.lang === 'ar' ? 'انتهت مهلة قراءة الفاتورة (60 ثانية).' : 'Receipt scan timed out (60s).')
                         : (isNetworkError ? t().toastScanNetworkFail : `${t().toastScanFail} (${err.message || err})`);
                     document.getElementById('receipt-status-text').textContent = reason;
 
